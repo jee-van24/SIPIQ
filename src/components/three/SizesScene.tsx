@@ -7,14 +7,13 @@ import { Bottle } from "./Bottle";
 import { Shadow } from "./Props";
 import { SceneCanvas } from "./SceneCanvas";
 import { useColorway, type Colorway } from "@/lib/colorway";
-import { pointer, prefersReducedMotion, setCursorLabel } from "@/lib/pointer";
-import { formatPrice, getProduct } from "@/lib/products";
+import { pointer, prefersReducedMotion, setCursor } from "@/lib/pointer";
+import { getProduct } from "@/lib/products";
 
 const FLOOR = -1.3;
 const bottle = getProduct("sipiq")!;
 const SIZES = bottle.sizes!.map((s, i) => ({
   ...s,
-  price: formatPrice(bottle.price + s.extra),
   scale: [0.78, 0.9, 1][i],
   x: [-1.4, 0, 1.45][i],
 }));
@@ -48,11 +47,11 @@ function SizeBottle({ size, i, cw, onSelect }: { size: (typeof SIZES)[number]; i
           e.stopPropagation();
           st.current.hover = true;
           st.current.v += 2.5; // hop
-          setCursorLabel(`${size.label}, ${size.price}`);
+          setCursor("pointer");
         }}
         onPointerOut={() => {
           st.current.hover = false;
-          setCursorLabel(null);
+          setCursor(null);
         }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();

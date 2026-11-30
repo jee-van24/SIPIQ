@@ -15,7 +15,6 @@ export function ColorwayPicker() {
             onClick={() => setColorway(c.id)}
             aria-label={c.name}
             aria-pressed={c.id === current.id}
-            data-cursor={c.name}
             className={`size-10 rounded-full border-2 transition-transform hover:scale-110 ${c.id === current.id ? "border-fg" : "border-transparent"}`}
             style={{ background: c.hex }}
           />

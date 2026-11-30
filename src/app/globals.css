@@ -83,35 +83,9 @@ body {
   outline-offset: 3px;
 }
 
-/* Water ripple left by a click (spawned by components/Cursor.tsx). */
-.cursor-ripple {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  border-radius: 9999px;
-  border: 2px solid var(--color-accent);
-  opacity: 0;
-  animation: cursor-ripple 0.65s ease-out both;
-}
-@keyframes cursor-ripple {
-  from { transform: scale(0.4); opacity: 0.9; }
-  to { transform: scale(3.4); opacity: 0; }
-}
-
-/* Custom cursor only for mouse/trackpad users who haven't asked for reduced motion. */
-.cursor {
-  display: none;
-}
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cursor {
-    display: block;
-  }
-  html,
-  a,
-  button,
-  summary,
-  label {
-    cursor: none;
-  }
+/* Tailwind v4 gives buttons the default arrow; show the usual hand on anything clickable. */
+button:not(:disabled),
+[role="button"],
+summary {
+  cursor: pointer;
 }

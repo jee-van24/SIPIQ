@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ColorwayPicker } from "./ColorwayPicker";
+import { HeroHeadline } from "./HeroHeadline";
 import { Reveal } from "./Reveal";
 import { HeroScene, SizesScene } from "./three";
 import { brand } from "@/lib/brand";
@@ -14,21 +15,17 @@ export function Hero() {
     <section className="relative h-[calc(100svh-4rem)] min-h-[640px] overflow-hidden">
       <HeroScene />
 
-      {/* Words split around the bottle; the overlay ignores the pointer so the 3D scene stays interactive. */}
-      <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between px-6 pt-[14vh] pb-10 md:px-12">
-        <h1 className="flex flex-col font-display text-[clamp(2.75rem,4.9vw,6.5rem)] leading-[0.95] font-extrabold tracking-[-0.04em] whitespace-nowrap md:grid md:grid-cols-[1fr_20vw_1fr]">
-          <span className="motion-safe:animate-split-left md:text-right">Every sip,</span>
-          <span className="motion-safe:animate-split-right md:col-start-3">accounted for.</span>
-        </h1>
+      {/* Headline spans the full width around the bottle; the overlay ignores the pointer so the 3D scene stays interactive. */}
+      <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between px-6 pt-10 pb-10 md:px-12 md:pt-[14vh]">
+        <HeroHeadline bottomId="hero-bottom" />
 
-        <div className="flex flex-wrap items-end justify-between gap-8">
+        <div id="hero-bottom" className="flex flex-wrap items-end justify-between gap-8">
           <div className="pointer-events-auto max-w-sm space-y-5">
             <p className="text-lg">
               {brand.product} keeps drinks hot for 12 hours or cold for 24, and counts every sip toward the goal you set on the lid.
             </p>
             <Link
               href={`/shop/${bottle.slug}`}
-              data-magnetic
               className="inline-block rounded-full bg-accent px-7 py-4 font-medium text-accent-fg"
             >
               Buy {brand.product}, {formatPrice(bottle.price)}
@@ -77,7 +74,7 @@ export function WhySipiq() {
             ))}
           </ul>
           <div className="mt-8 text-center">
-            <Link href={`/shop/${bottle.slug}`} data-magnetic className="inline-block rounded-full bg-accent px-7 py-4 font-medium text-accent-fg">
+            <Link href={`/shop/${bottle.slug}`} className="inline-block rounded-full bg-accent px-7 py-4 font-medium text-accent-fg">
               Choose your size
             </Link>
           </div>
@@ -164,7 +161,7 @@ export function Cta() {
       <div className="rounded-card bg-accent px-8 py-20 text-center text-accent-fg">
         <h2 className={h2}>Drink more without thinking about it.</h2>
         <p className="mx-auto mt-4 max-w-md opacity-80">Free shipping and a 30-day trial on {brand.product}.</p>
-        <Link href="/shop" data-magnetic className="mt-10 inline-block rounded-full bg-accent-fg px-7 py-4 font-medium text-accent">
+        <Link href="/shop" className="mt-10 inline-block rounded-full bg-accent-fg px-7 py-4 font-medium text-accent">
           Shop the bottle
         </Link>
       </div>

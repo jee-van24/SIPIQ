@@ -70,8 +70,7 @@ export function Teardown() {
         <div className="absolute top-1/2 left-6 flex -translate-y-1/2 gap-4 md:left-12">
           <div
             ref={track}
-            data-cursor="Drag"
-            className="relative h-[52vh] w-8 touch-none"
+            className="relative h-[52vh] w-8 cursor-grab touch-none active:cursor-grabbing"
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               fromPointer(e);

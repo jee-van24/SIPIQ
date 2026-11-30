@@ -1,14 +1,18 @@
 "use client";
-import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type * as THREE from "three";
 import { Bottle } from "./Bottle";
 import { SceneCanvas } from "./SceneCanvas";
 import { colorways, setColorway, useColorway, type Colorway } from "@/lib/colorway";
-import { pointer, prefersReducedMotion, setCursorLabel } from "@/lib/pointer";
+import { heroLayout } from "@/lib/heroLayout";
+import { pointer, prefersReducedMotion, setCursor } from "@/lib/pointer";
 
 const ease = (dt: number, speed: number) => 1 - Math.exp(-dt * speed);
 const OFFSCREEN = 6;
+const CAMERA_Z = 9;
+const TAN_HALF_FOV = Math.tan((15 * Math.PI) / 180); // camera fov is 30°
+const BOTTLE_HALF_H = 1.3; // half the bottle's height, loop included, at scale 1
 const indexOf = (c: Colorway) => colorways.findIndex((x) => x.id === c.id);
 
 /**
@@ -18,8 +22,6 @@ const indexOf = (c: Colorway) => colorways.findIndex((x) => x.id === c.id);
 function MainBottle({ cw }: { cw: Colorway }) {
   const g = useRef<THREE.Group>(null);
   const [shown, setShown] = useState(cw);
-  // Portrait and near-square screens: smaller and off to the right so the bottle doesn't cover the copy.
-  const portrait = useThree((s) => s.size.width < s.size.height * 1.25);
   const spin = useRef({ angle: 0, vel: 0, drag: false, lastX: 0, drop: prefersReducedMotion() ? 0 : 1, t: 0 });
   const slide = useRef({ x: 0, v: 0, phase: "idle" as "idle" | "out" | "in", dir: 1, next: cw });
 
@@ -52,7 +54,7 @@ function MainBottle({ cw }: { cw: Colorway }) {
     };
   }, []);
 
-  useFrame((_, rawDt) => {
+  useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30);
     const s = spin.current;
     const sl = slide.current;
@@ -79,8 +81,24 @@ function MainBottle({ cw }: { cw: Colorway }) {
     }
 
     const idle = prefersReducedMotion() ? 0 : Math.sin(s.t * 0.5) * 0.12;
-    g.current!.position.set(sl.x + (portrait ? 0.75 : 0), s.drop * 4 + (portrait ? 0.45 : 0.15) + Math.abs(sl.v) * 0.01, 0);
-    g.current!.scale.setScalar(portrait ? 0.72 : 1);
+    // Wide screens: stand in the gap between the two halves of the headline, sized to fit it.
+    // Narrow screens (headline stacked): centred in the free band between headline and copy, sized to fit it,
+    // so it never covers any text.
+    const { width: vw, height: vh } = state.viewport;
+    // Wide: between the top of the headline and the top of the copy, never lower, so short screens get a smaller
+    // bottle rather than one that runs into the paragraph.
+    const fitH = ((heroLayout.safeBottom - heroLayout.textTop) * vh) / (2 * BOTTLE_HALF_H);
+    let baseX = (heroLayout.gapX - 0.5) * vw;
+    let baseY = (0.5 - (heroLayout.textTop + heroLayout.safeBottom) / 2) * vh;
+    let scale = Math.min(1, fitH, Math.max(0.6, heroLayout.gapW * vw * 0.85));
+    if (heroLayout.stacked) {
+      const mid = (heroLayout.safeTop + heroLayout.safeBottom) / 2;
+      baseX = 0;
+      baseY = (0.5 - mid) * vh;
+      scale = Math.min(0.9, ((heroLayout.safeBottom - heroLayout.safeTop) * vh) / (2 * BOTTLE_HALF_H) * 0.92);
+    }
+    g.current!.position.set(sl.x + baseX, s.drop * 4 + baseY + Math.abs(sl.v) * 0.01, 0);
+    g.current!.scale.setScalar(scale);
     g.current!.rotation.set(
       -pointer.y * 0.15,
       s.angle + pointer.x * 0.5 + idle - sl.x * 0.5, // turns as it travels
@@ -97,9 +115,9 @@ function MainBottle({ cw }: { cw: Colorway }) {
       }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
-        setCursorLabel("Drag");
+        setCursor("grab");
       }}
-      onPointerOut={() => setCursorLabel(null)}
+      onPointerOut={() => setCursor(null)}
     >
       <Bottle
         color={shown.hex}
@@ -113,35 +131,49 @@ function MainBottle({ cw }: { cw: Colorway }) {
 }
 
 // Background bottles, two of each colorway. Tapping one switches the site to its colour.
-const BG: { pos: [number, number, number]; cw: Colorway; phase: number }[] = [
-  // Kept to the upper half and outer edges so they never sit behind the copy or the colour picker.
-  { pos: [-4.1, 1.7, -3], cw: colorways[1], phase: 0 },
-  { pos: [4.3, 0.4, -3.5], cw: colorways[2], phase: 1.3 },
-  { pos: [-3.3, -0.3, -2], cw: colorways[3], phase: 2.1 },
-  { pos: [3.5, 2.5, -2.5], cw: colorways[0], phase: 0.7 },
-  { pos: [-7, 3, -8], cw: colorways[2], phase: 3.2 },
-  { pos: [7.2, 3.2, -8], cw: colorways[3], phase: 2.6 },
-  { pos: [-2, 3.6, -9], cw: colorways[0], phase: 4.1 },
-  { pos: [7.8, -0.6, -9], cw: colorways[1], phase: 5 },
+// u = left/right across the view at that depth (-1..1), v = where in the free band (0 = just under the headline,
+// 1 = just above the copy). Positions are worked out every frame from the measured layout, so a bottle never drifts
+// behind the headline or the copy, whatever the screen size.
+const BG: { u: number; v: number; z: number; cw: Colorway; phase: number }[] = [
+  { u: -0.8, v: 0.25, z: -3, cw: colorways[1], phase: 0 },
+  { u: -0.55, v: 0.9, z: -2.5, cw: colorways[3], phase: 2.1 },
+  { u: 0.95, v: 0.1, z: -8, cw: colorways[0], phase: 0.7 },
+  { u: -0.95, v: 0.6, z: -8, cw: colorways[2], phase: 3.2 },
+  { u: 0.82, v: 0.6, z: -3.5, cw: colorways[2], phase: 1.3 },
+  { u: 0.55, v: 0.15, z: -2.5, cw: colorways[0], phase: 4.1 },
+  { u: -0.3, v: 0.4, z: -9, cw: colorways[3], phase: 2.6 },
+  { u: 0.3, v: 0.95, z: -9, cw: colorways[1], phase: 5 },
 ];
-function BgBottle({ pos, cw, phase }: (typeof BG)[number]) {
-  const g = useRef<THREE.Group>(null);
-  const st = useRef({ hover: false, spin: phase, bounce: 0, vel: 0, t: phase, scale: 0.45 });
-  const depth = 1 / -pos[2];
+const DRIFT = 0.2; // room for the float, the tilt and the cursor parallax
 
-  useFrame((_, dt) => {
+function BgBottle({ u, v, z, cw, phase }: (typeof BG)[number]) {
+  const g = useRef<THREE.Group>(null);
+  const st = useRef({ hover: false, spin: phase, bounce: 0, vel: 0, t: phase, scale: 0 });
+
+  useFrame((state, dt) => {
     const s = st.current;
     s.t += dt;
     s.spin += dt * (s.hover ? 5 : 0.35);
     s.vel += (-s.bounce * 70 - s.vel * 7) * dt; // spring back after a tap
     s.bounce += s.vel * dt;
-    s.scale += ((s.hover ? 0.55 : 0.45) - s.scale) * ease(dt, 8);
+
+    // Visible area at this bottle's depth, then the free band between headline and copy at that depth.
+    const halfH = (CAMERA_Z - z) * TAN_HALF_FOV;
+    const halfW = (halfH * state.size.width) / state.size.height;
+    const margin = (BOTTLE_HALF_H * 0.55 + DRIFT) / (2 * halfH);
+    const top = heroLayout.safeTop + margin;
+    const bottom = heroLayout.safeBottom - margin;
+    const fits = bottom > top; // band too thin on this screen: hide rather than overlap text
+    const f = top + v * (bottom - top);
+
+    s.scale += ((fits ? (s.hover ? 0.55 : 0.45) : 0) - s.scale) * ease(dt, 8);
+    g.current!.visible = s.scale > 0.01;
     g.current!.position.set(
-      pos[0] + pointer.x * depth * 3,
-      pos[1] + Math.sin(s.t * 0.7) * 0.15 + s.bounce + pointer.y * depth * 1.5,
-      pos[2],
+      u * halfW * 0.9 + pointer.x * 0.15,
+      (0.5 - f) * 2 * halfH + Math.sin(s.t * 0.7) * 0.06 + s.bounce + pointer.y * 0.05,
+      z,
     );
-    g.current!.rotation.set(0.25 * Math.sin(s.t * 0.5), s.spin, 0.15 * Math.cos(s.t * 0.6));
+    g.current!.rotation.set(0.2 * Math.sin(s.t * 0.5), s.spin, 0.12 * Math.cos(s.t * 0.6));
     g.current!.scale.setScalar(s.scale);
   });
 
@@ -151,15 +183,15 @@ function BgBottle({ pos, cw, phase }: (typeof BG)[number]) {
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         st.current.hover = true;
-        setCursorLabel(cw.name);
+        setCursor("pointer");
       }}
       onPointerOut={() => {
         st.current.hover = false;
-        setCursorLabel(null);
+        setCursor(null);
       }}
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
-        st.current.vel = 4;
+        st.current.vel = 2.5;
         setColorway(cw.id);
       }}
     >
@@ -170,12 +202,12 @@ function BgBottle({ pos, cw, phase }: (typeof BG)[number]) {
 
 export default function HeroScene() {
   const cw = useColorway();
-  const bottles = window.innerWidth < 768 ? BG.slice(0, 4) : BG;
+  const bottles = window.innerWidth < 768 ? [BG[0], BG[2]] : BG; // phones: one each side of the main bottle
   return (
     <SceneCanvas camera={{ position: [0, 0, 9], fov: 30 }}>
       <MainBottle cw={cw} />
       {bottles.map((b) => (
-        <BgBottle key={b.pos.join()} {...b} />
+        <BgBottle key={`${b.u}${b.z}`} {...b} />
       ))}
     </SceneCanvas>
   );

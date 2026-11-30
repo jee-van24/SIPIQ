@@ -12,9 +12,13 @@ if (typeof window !== "undefined") {
   );
 }
 
-/** Label shown inside the cursor ring; 3D objects call this on hover since they have no DOM element. */
-export const setCursorLabel = (label: string | null) =>
-  window.dispatchEvent(new CustomEvent("cursor-label", { detail: label }));
+/** Native cursor for 3D objects, which have no DOM element of their own: "grab" to drag, "pointer" to click. */
+export const setCursor = (kind: "grab" | "pointer" | null) => {
+  document.body.style.cursor = kind ?? "";
+};
+
+// A 3D object never hears "pointer out" when the page scrolls it away, so drop its cursor on scroll.
+if (typeof window !== "undefined") window.addEventListener("scroll", () => setCursor(null), { passive: true });
 
 export const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
