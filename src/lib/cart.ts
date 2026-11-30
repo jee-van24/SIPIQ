@@ -11,7 +11,7 @@ export type CartLine = {
   qty: number;
 };
 
-const KEY = "hydra-cart";
+const KEY = "sipiq-cart";
 const EMPTY: CartLine[] = [];
 const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;

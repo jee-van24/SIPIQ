@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ProductVisual } from "@/components/ProductVisual";
 import { cart } from "@/lib/cart";
+import { setColorway } from "@/lib/colorway";
 import { formatPrice, type Product } from "@/lib/products";
 
 export function ProductForm({ product }: { product: Product }) {
@@ -39,7 +40,10 @@ export function ProductForm({ product }: { product: Product }) {
             {product.colors.map((c) => (
               <button
                 key={c.name}
-                onClick={() => setColor(c)}
+                onClick={() => {
+                  setColor(c);
+                  if (product.kind === "bottle") setColorway(c.name.toLowerCase());
+                }}
                 aria-label={c.name}
                 aria-pressed={c.name === color.name}
                 className={`h-9 w-9 rounded-full border-2 ${c.name === color.name ? "border-fg" : "border-border"}`}
@@ -84,7 +88,7 @@ export function ProductForm({ product }: { product: Product }) {
             <>
               Added to cart.{" "}
               <Link href="/cart" className="underline">
-                View cart →
+                View cart
               </Link>
             </>
           )}
