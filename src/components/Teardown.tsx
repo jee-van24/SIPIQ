@@ -15,6 +15,17 @@ const STAGES = [
 const INTRO = { name: "What's inside", body: "Scroll, or drag along the line, to take the bottle apart." };
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
+// The stages are unevenly spaced in scroll progress (they follow the animation), but the line shows them evenly:
+// each stage sits at an equal step down the line and the knob is remapped piecewise between them.
+const AT_PROGRESS = [0, ...STAGES.map((st) => st.from), 1];
+const ON_LINE = AT_PROGRESS.map((_, i) => i / (AT_PROGRESS.length - 1));
+const remap = (x: number, from: number[], to: number[]) => {
+  const i = Math.max(0, from.findLastIndex((f) => f <= x) - (x >= 1 ? 1 : 0));
+  return to[i] + ((x - from[i]) / (from[i + 1] - from[i])) * (to[i + 1] - to[i]);
+};
+const toLine = (p: number) => remap(clamp01(p), AT_PROGRESS, ON_LINE);
+const fromLine = (d: number) => remap(clamp01(d), ON_LINE, AT_PROGRESS);
+
 export function Teardown() {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -46,7 +57,7 @@ export function Teardown() {
   };
   const fromPointer = (e: PointerEvent) => {
     const r = track.current!.getBoundingClientRect();
-    scrollToProgress((e.clientY - r.top) / r.height);
+    scrollToProgress(fromLine((e.clientY - r.top) / r.height));
   };
   const onKey = (e: KeyboardEvent) => {
     const step = { ArrowDown: 0.04, ArrowRight: 0.04, ArrowUp: -0.04, ArrowLeft: -0.04, Home: -1, End: 1 }[e.key];
@@ -78,7 +89,7 @@ export function Teardown() {
             onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && fromPointer(e)}
           >
             <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-fg/20" />
-            <div className="absolute top-0 left-1/2 w-0.5 -translate-x-1/2 bg-accent" style={{ height: `${s * 100}%` }} />
+            <div className="absolute top-0 left-1/2 w-0.5 -translate-x-1/2 bg-accent" style={{ height: `${toLine(s) * 100}%` }} />
             <div
               role="slider"
               tabIndex={0}
@@ -89,12 +100,12 @@ export function Teardown() {
               aria-valuetext={active.name}
               onKeyDown={onKey}
               className="absolute left-1/2 size-5 -translate-1/2 rounded-full border-2 border-bg bg-accent shadow-[0_0_0_6px_color-mix(in_oklab,var(--color-accent)_25%,transparent)]"
-              style={{ top: `${s * 100}%` }}
+              style={{ top: `${toLine(s) * 100}%` }}
             />
           </div>
           <ol className="relative hidden h-[52vh] w-36 text-sm md:block">
-            {STAGES.map((st) => (
-              <li key={st.name} className="absolute -translate-y-1/2" style={{ top: `${st.from * 100}%` }}>
+            {STAGES.map((st, i) => (
+              <li key={st.name} className="absolute -translate-y-1/2" style={{ top: `${ON_LINE[i + 1] * 100}%` }}>
                 <button
                   onClick={() => scrollToProgress(st.from + 0.03, "smooth")}
                   className={`text-left transition-colors ${st === active ? "font-semibold text-fg" : "text-muted"}`}
