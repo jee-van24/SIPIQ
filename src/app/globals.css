@@ -1,26 +1,27 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens: neutral for now. Swap these values when the final visual references arrive.
+   Each one becomes a Tailwind utility, e.g. --color-accent → bg-accent / text-accent. */
+@theme {
+  --color-bg: #ffffff;
+  --color-fg: #0f172a;
+  --color-muted: #64748b;
+  --color-surface: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-accent: #0369a1;
+  --color-accent-fg: #ffffff;
+  --color-water: #38bdf8;
+  --color-hot: #ea580c;
+  --color-cold: #0ea5e9;
+  --color-success: #15803d;
+  --radius-card: 1rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-bg text-fg font-sans;
 }

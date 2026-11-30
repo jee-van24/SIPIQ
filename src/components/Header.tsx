@@ -1,0 +1,25 @@
+"use client";
+import Link from "next/link";
+import { brand } from "@/lib/brand";
+import { useCart } from "@/lib/cart";
+
+export function Header() {
+  const count = useCart().reduce((n, l) => n + l.qty, 0);
+  return (
+    <header className="sticky top-0 z-10 border-b border-border bg-bg/90 backdrop-blur">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <Link href="/" className="text-lg font-bold tracking-widest">
+          {brand.name}
+        </Link>
+        <div className="flex items-center gap-6 text-sm">
+          <Link href="/#features">Features</Link>
+          <Link href="/#demo">Try it</Link>
+          <Link href="/shop">Shop</Link>
+          <Link href="/cart" className="rounded-full bg-fg px-3 py-1.5 text-bg">
+            Cart ({count})
+          </Link>
+        </div>
+      </nav>
+    </header>
+  );
+}
