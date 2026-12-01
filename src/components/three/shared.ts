@@ -54,12 +54,13 @@ export const geo = {
   gap: new THREE.LatheGeometry(SHELL.map((p) => new THREE.Vector2(p.x * 0.95, p.y * 0.985)), 96, Math.PI / 4, Math.PI * 1.5), // the vacuum between walls
   // Lid: soft-radiused top edge and a shallow dished top, centred on its own origin (spans ±0.17).
   cap: new THREE.LatheGeometry([V(0, -0.17), V(0.375, -0.17), V(0.38, -0.16), ...arc(0.33, 0.1, 0.05, 0, Math.PI / 2, 8), V(0.2, 0.15), V(0, 0.145)], 96),
-  grip: ribbed(0.385, 0.1, 96), // knurled band: fine vertical ribs
+  grip: ribbed(0.385, 0.07, 96), // knurled band below the screen (spans y 1.0–1.07 on the lid)
   thread: new THREE.TorusGeometry(0.335, 0.009, 6, 48),
   screen: new THREE.CylinderGeometry(0.386, 0.386, 0.2, 48, 1, true, -0.9, 1.8),
-  screenGlass: new THREE.CylinderGeometry(0.389, 0.389, 0.215, 48, 1, true, -0.94, 1.88), // cover glass, catches reflections
+  screenGlass: new THREE.CylinderGeometry(0.389, 0.389, 0.2, 48, 1, true, -0.94, 1.88), // cover glass, catches reflections
   seal: new THREE.TorusGeometry(0.34, 0.025, 12, 48),
-  base: new THREE.LatheGeometry([V(0, -0.025), ...arc(0.42, -0.005, 0.02, -Math.PI / 2, 0, 6), V(0.44, 0.025), V(0, 0.025)], 96), // rubber foot, rounded edge
+  // Rubber foot tucked under the flat bottom. Its top stays clear of the shell's curved edge: surfaces that nearly touch flicker.
+  base: new THREE.LatheGeometry([V(0, -0.025), ...arc(0.36, -0.005, 0.02, -Math.PI / 2, 0, 6), V(0.38, 0.015), V(0, 0.015)], 96),
   printFull: new THREE.CylinderGeometry(0.503, 0.503, PRINT_H, 32, 1, true, -PRINT_ARC, PRINT_ARC * 2),
   printB: new THREE.CylinderGeometry(0.503, 0.503, PRINT_H, 16, 1, true, -PRINT_ARC, PRINT_ARC), // -x side
   printA: new THREE.CylinderGeometry(0.503, 0.503, PRINT_H, 16, 1, true, 0, PRINT_ARC), // +x side

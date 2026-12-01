@@ -7,10 +7,12 @@ import { BatteryModel, CapacityModel, DisplayModel, InsulationModel, LiveContext
 import { ease } from "./shared";
 import { useColorway, type Colorway } from "@/lib/colorway";
 import { pointer } from "@/lib/pointer";
-import { SPECS, type SpecId } from "@/lib/specs";
+import { SPECS, type SpecControls, type SpecId } from "@/lib/specs";
 
-// memo: switching specs only re-renders the two models whose "active" flag changed, not all seven.
-const MODELS: Record<SpecId, React.ComponentType<{ active: boolean; cw: Colorway }>> = {
+// memo: switching specs only re-renders the two models whose "active" flag changed, not all seven. Each model with
+// controls gets only its own slice of them, so using one spec's controls doesn't re-render the others.
+type AnyModel = React.ComponentType<{ active: boolean; cw: Colorway; ctl?: SpecControls[keyof SpecControls] }>;
+const MODELS = {
   capacity: memo(CapacityModel),
   insulation: memo(InsulationModel),
   material: memo(MaterialModel),
@@ -18,7 +20,7 @@ const MODELS: Record<SpecId, React.ComponentType<{ active: boolean; cw: Colorway
   display: memo(DisplayModel),
   battery: memo(BatteryModel),
   water: memo(SplashModel),
-};
+} as unknown as Record<SpecId, AnyModel>;
 const WARMUP_FRAMES = 3;
 
 /**
@@ -49,7 +51,7 @@ function Slot({ active, children }: { active: boolean; children: React.ReactNode
   );
 }
 
-export default function SpecsScene({ active }: { active: number }) {
+export default function SpecsScene({ active, ctl }: { active: number; ctl: SpecControls }) {
   const cw = useColorway();
   return (
     <SceneCanvas camera={{ position: [0, 0.2, 8.2], fov: 30 }}>
@@ -57,7 +59,7 @@ export default function SpecsScene({ active }: { active: number }) {
         const Model = MODELS[s.id];
         return (
           <Slot key={s.id} active={i === active}>
-            <Model active={i === active} cw={cw} />
+            <Model active={i === active} cw={cw} ctl={ctl[s.id as keyof SpecControls]} />
           </Slot>
         );
       })}

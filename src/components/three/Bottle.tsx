@@ -13,7 +13,7 @@ export { explodeAmount } from "./shared";
 
 /* ---------- touchscreen ---------- */
 
-export type ScreenData = { amount: string; tempC: number; unit?: TempUnit; pct: number };
+export type ScreenData = { amount: string; tempC: number; unit?: TempUnit; pct: number; off?: boolean };
 
 // Lid screen: water in the bottle on the left, its temperature on the right, today's goal progress underneath.
 function drawScreen(canvas: HTMLCanvasElement, s: ScreenData, accent: string) {
@@ -21,6 +21,7 @@ function drawScreen(canvas: HTMLCanvasElement, s: ScreenData, accent: string) {
   const W = canvas.width;
   c.fillStyle = "#05080d";
   c.fillRect(0, 0, W, canvas.height);
+  if (s.off) return; // asleep: a dark screen
   c.textBaseline = "alphabetic";
   c.font = "600 46px system-ui, sans-serif";
 
@@ -224,7 +225,7 @@ export function Bottle({
     if (!screenTex || !screen) return;
     drawScreen(screenTex.image as HTMLCanvasElement, screen, accent);
     screenTex.needsUpdate = true; // eslint-disable-line react-hooks/immutability -- three.js textures are updated in place
-  }, [screenTex, screen?.amount, screen?.tempC, screen?.unit, screen?.pct, accent]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [screenTex, screen?.amount, screen?.tempC, screen?.unit, screen?.pct, screen?.off, accent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => screenTex?.dispose(), [screenTex]);
 
@@ -345,7 +346,7 @@ export function Bottle({
         <mesh geometry={geo.cap} position-y={1.17}>
           <meshStandardMaterial ref={capMat} color="#1b1e22" roughness={0.42} metalness={0.15} emissive={accent} emissiveIntensity={0} />
         </mesh>
-        <mesh geometry={geo.grip} position-y={1.06}>
+        <mesh geometry={geo.grip} position-y={1.035}>
           <meshStandardMaterial color="#141619" roughness={0.6} metalness={0.2} />
         </mesh>
         {explode &&

@@ -1,5 +1,5 @@
 "use client";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { Bottle } from "./Bottle";
@@ -8,6 +8,7 @@ import { Shadow } from "./Props";
 import { Water } from "./Water";
 import { geo, smooth } from "./shared";
 import type { Colorway } from "@/lib/colorway";
+import { drinkTemp, warmth, type SpecControls } from "@/lib/specs";
 
 // One model per spec. Each only animates while its spec is on screen, and restarts its animation when it comes back.
 type ModelProps = { active: boolean; cw: Colorway };
@@ -51,6 +52,7 @@ export function CapacityModel({ active, cw }: ModelProps) {
   const live = useLive();
   const groups = useRef<(THREE.Group | null)[]>([]);
   const tRef = useClockRef(active);
+  const fit = useThree((s) => Math.min(1, s.viewport.width / 2 / 1.7)); // row spans x ±1.5 plus pointer drift
   useFrame((_, dt) => {
     if (!live.current) return;
     tRef.current += dt;
@@ -65,7 +67,7 @@ export function CapacityModel({ active, cw }: ModelProps) {
     });
   });
   return (
-    <>
+    <group scale={fit}>
       {SIZES.map((c, i) => (
         <group key={c.label}>
           <group
@@ -78,76 +80,122 @@ export function CapacityModel({ active, cw }: ModelProps) {
           <Shadow position={[c.x, FLOOR + 0.001, 0]} scale={c.s} />
         </group>
       ))}
-    </>
+    </group>
   );
 }
 
-/* Insulation: cutaway of both walls with the vacuum glowing between them; outside heat bounces off. */
-const HEAT = 42;
+/*
+ * Insulation: SIPIQ's cutaway (two walls, the vacuum glowing between them) next to a plain single-wall bottle.
+ * Heat particles bounce off the vacuum but pass straight through the single wall; each bottle's water glows warmer
+ * as it heats up, following the hours the visitor scrubs to.
+ */
+const HEAT = 36;
 type Heat = { a: number; y: number; r: number; v: number; out: boolean };
 const heatMatrix = new THREE.Matrix4();
 const noRot = new THREE.Quaternion();
 const hp = new THREE.Vector3();
 const hs = new THREE.Vector3();
-export function InsulationModel({ active, cw }: ModelProps) {
+const WALL = 0.56; // outer wall radius, where outside heat stops
+const INSIDE = 0.42; // inner wall radius, where the drink's heat stops
+const fresh = (p: Partial<Heat>, hot: boolean): Heat =>
+  Object.assign(p, { a: Math.random() * Math.PI * 2, y: hot ? -1 + Math.random() * 0.95 : -1 + Math.random() * 1.8, r: hot ? Math.random() * 0.3 : 1 + Math.random() * 1.6, v: 0.6 + Math.random() * 0.6, out: hot }) as Heat;
+
+/** Cold drink: heat flows in from outside. Hot drink: heat flows out from the drink. `bounce`: the vacuum turns it back. */
+function stepHeat(ps: Heat[], dt: number, hot: boolean, bounce: boolean, mesh: THREE.InstancedMesh) {
+  if (!ps.length) for (let i = 0; i < HEAT; i++) ps.push(fresh({}, hot));
+  ps.forEach((p, i) => {
+    p.r += (p.out ? p.v : -p.v) * dt;
+    if (hot) {
+      if (bounce && p.out && p.r > INSIDE) p.out = false; // reflected back into the drink
+      if (!p.out && p.r < 0.02) p.out = true;
+      if (p.r > 2.2) fresh(p, hot); // escaped
+    } else {
+      if (bounce && !p.out && p.r < WALL) p.out = true; // bounces off the outer wall
+      if ((p.out && p.r > 2.6) || p.r < 0.02) fresh(p, hot);
+    }
+    const fade = p.r > 1.6 ? Math.max(0, 1 - (p.r - 1.6) / 0.8) : 1;
+    heatMatrix.compose(hp.set(Math.cos(p.a) * p.r, p.y, Math.sin(p.a) * p.r), noRot, hs.setScalar(0.032 * fade));
+    mesh.setMatrixAt(i, heatMatrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+export function InsulationModel({ active, cw, ctl }: ModelProps & { ctl: SpecControls["insulation"] }) {
   const live = useLive();
   const group = useRef<THREE.Group>(null);
   const gap = useRef<THREE.MeshBasicMaterial>(null);
   const heat = useRef<THREE.InstancedMesh>(null);
+  const heatSingle = useRef<THREE.InstancedMesh>(null);
   const parts = useRef<Heat[]>([]);
+  const partsSingle = useRef<Heat[]>([]);
   const tRef = useClockRef(active);
+  const fit = useThree((s) => Math.min(1, s.viewport.width / 2 / 1.25));
+  const hot = ctl.mode === "hot";
+  useEffect(() => {
+    parts.current = [];
+    partsSingle.current = [];
+  }, [hot]); // heat changes direction: start the particles over
   useFrame((_, rawDt) => {
     if (!live.current) return;
     const dt = Math.min(rawDt, 1 / 30);
     tRef.current += dt;
-    group.current!.rotation.y = -0.35 + Math.sin(tRef.current * 0.4) * 0.15;
+    group.current!.rotation.y = -0.3 + Math.sin(tRef.current * 0.4) * 0.1;
     gap.current!.opacity = 0.18 + 0.12 * Math.sin(tRef.current * 3);
-    const ps = parts.current;
-    if (!ps.length)
-      for (let i = 0; i < HEAT; i++) ps.push({ a: Math.random() * Math.PI * 2, y: -1 + Math.random() * 1.8, r: 1 + Math.random() * 1.6, v: 0.8 + Math.random() * 0.6, out: false });
-    ps.forEach((p, i) => {
-      p.r += (p.out ? p.v : -p.v) * dt;
-      if (!p.out && p.r < 0.56) p.out = true; // hits the outer wall and bounces back
-      if (p.out && p.r > 2.6) Object.assign(p, { r: 2.6, out: false, a: Math.random() * Math.PI * 2, y: -1 + Math.random() * 1.8 });
-      const size = p.out ? Math.max(0, 0.035 * (1 - (p.r - 0.56) / 1.2)) : 0.035;
-      heatMatrix.compose(hp.set(Math.cos(p.a) * p.r, p.y, Math.sin(p.a) * p.r), noRot, hs.setScalar(size));
-      heat.current!.setMatrixAt(i, heatMatrix);
-    });
-    heat.current!.instanceMatrix.needsUpdate = true;
+    stepHeat(parts.current, dt, hot, true, heat.current!);
+    stepHeat(partsSingle.current, dt, hot, false, heatSingle.current!);
   });
-  return (
-    <group ref={group}>
-      <mesh geometry={geo.shellCut}>
-        <meshPhysicalMaterial color={cw.hex} roughness={0.5} clearcoat={0.3} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={geo.gap}>
-        <meshBasicMaterial ref={gap} color={cw.accent} transparent opacity={0.2} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
-      </mesh>
-      <mesh geometry={geo.inner}>
-        <meshStandardMaterial color="#c9ced4" metalness={1} roughness={0.22} side={THREE.DoubleSide} />
-      </mesh>
-      <Water level={0.72} />
+  const particles = (ref: RefObject<THREE.InstancedMesh | null>) => (
+    <instancedMesh ref={ref} args={[undefined, undefined, HEAT]}>
+      <sphereGeometry args={[1, 10, 8]} />
+      <meshBasicMaterial color="#ff8a5c" toneMapped={false} />
+    </instancedMesh>
+  );
+  const lid = (
+    <>
       <mesh geometry={geo.cap} position-y={1.17}>
-        <meshStandardMaterial color="#1d2126" roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial color="#1b1e22" roughness={0.42} metalness={0.15} />
       </mesh>
       <mesh geometry={geo.base} position-y={-1.225}>
-        <meshStandardMaterial color="#1d2126" roughness={0.6} />
+        <meshStandardMaterial color="#1a1c1f" roughness={0.85} />
       </mesh>
-      <instancedMesh ref={heat} args={[undefined, undefined, HEAT]}>
-        <sphereGeometry args={[1, 10, 8]} />
-        <meshBasicMaterial color="#ff8a5c" toneMapped={false} />
-      </instancedMesh>
+    </>
+  );
+  return (
+    <group ref={group} scale={fit}>
+      <group position-x={-0.62} scale={0.82}>
+        <mesh geometry={geo.shellCut}>
+          <meshPhysicalMaterial color={cw.hex} roughness={0.6} clearcoat={0.1} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh geometry={geo.gap}>
+          <meshBasicMaterial ref={gap} color={cw.accent} transparent opacity={0.2} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh geometry={geo.inner}>
+          <meshStandardMaterial color="#c9ced4" metalness={1} roughness={0.22} side={THREE.DoubleSide} />
+        </mesh>
+        <Water level={0.62} tint={warmth(drinkTemp(ctl.mode, "sipiq", ctl.hours))} />
+        {lid}
+        {particles(heat)}
+      </group>
+      <group position-x={0.72} position-y={-0.28} scale={0.62}>
+        <mesh geometry={geo.shellCut}>
+          <meshStandardMaterial color="#c9ced4" metalness={1} roughness={0.3} side={THREE.DoubleSide} />
+        </mesh>
+        <Water level={0.62} tint={warmth(drinkTemp(ctl.mode, "single", ctl.hours))} />
+        {lid}
+        {particles(heatSingle)}
+      </group>
     </group>
   );
 }
 
 /* Material: the powder coat dissolves to bare brushed steel and back, while the bottle turns to catch the light. */
 const FINISH = [0, 1, 1, 0] as const;
-export function MaterialModel({ active, cw }: ModelProps) {
+export function MaterialModel({ active, cw, ctl }: ModelProps & { ctl: SpecControls["material"] }) {
   const live = useLive();
   const g = useRef<THREE.Group>(null);
   const tRef = useClockRef(active);
-  const finish = useTicker(active, FINISH, 1400);
+  const loop = useTicker(active && ctl.finish === null, FINISH, 1400);
+  const finish = ctl.finish ?? loop;
   useFrame((_, dt) => {
     if (!live.current) return;
     tRef.current += dt;
@@ -160,33 +208,49 @@ export function MaterialModel({ active, cw }: ModelProps) {
   );
 }
 
-/* Sensor: see-through bottle; sips lower the water step by step, pads under the water light up, then a refill. */
+/*
+ * Sensor: see-through bottle. On its own it loops sips and a refill; once the visitor uses the controls, the water
+ * follows them, and a "bumpy walk" jostles the bottle so the water sloshes.
+ */
 const LEVELS = [0.92, 0.78, 0.64, 0.5, 0.36, 0.92] as const;
-export function SensorModel({ active, cw }: ModelProps) {
+const STEPS = [0, 1, 2, 3, 4, 5] as const;
+export function SensorModel({ active, cw, ctl }: ModelProps & { ctl: SpecControls["sensor"] }) {
   const live = useLive();
   const g = useRef<THREE.Group>(null);
   const tRef = useClockRef(active);
-  const level = useTicker(active, LEVELS, 1300);
-  useFrame((_, dt) => {
+  const walk = useRef(0); // seconds of jostling left
+  const step = useTicker(active && ctl.ml === null, STEPS, 1300);
+  useEffect(() => {
+    if (ctl.walk) walk.current = 2;
+  }, [ctl.walk]);
+  useFrame((_, rawDt) => {
     if (!live.current) return;
+    const dt = Math.min(rawDt, 1 / 30);
     tRef.current += dt;
-    g.current!.rotation.set(0.05, -0.25 + Math.sin(tRef.current * 0.5) * 0.2, Math.sin(tRef.current * 0.9) * 0.04);
+    walk.current = Math.max(0, walk.current - dt);
+    const j = Math.min(1, walk.current) * 0.22; // footsteps, easing out at the end
+    const t = tRef.current;
+    g.current!.rotation.set(0.05 + Math.sin(t * 11) * j, -0.25 + Math.sin(t * 0.5) * 0.2, Math.sin(t * 0.9) * 0.04 + Math.sin(t * 7.3) * j);
+    g.current!.position.y = Math.abs(Math.sin(t * 11)) * j * 0.5;
   });
-  const sips = LEVELS.indexOf(level);
+  const level = ctl.ml === null ? LEVELS[step] : ctl.ml / 750;
+  // The refill (last step) keeps the progress the sips earned: refills never count.
+  const pct = ctl.ml === null ? 0.3 + Math.min(step, 4) * 0.12 : ctl.pct;
   return (
     <group ref={g}>
-      <Bottle glass color={cw.hex} accent={cw.accent} ink={cw.ink} level={level} screen={{ amount: `${Math.round(level * 750)} ml`, tempC: 4, pct: 0.3 + sips * 0.12 }} />
+      <Bottle glass color={cw.hex} accent={cw.accent} ink={cw.ink} level={level} screen={{ amount: `${Math.round(level * 750)} ml`, tempC: 4, pct }} />
     </group>
   );
 }
 
 /* Display: the camera pushes in on the lid while the goal bar counts up to "goal reached". */
 const PCTS = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1, 1, 1] as const;
-export function DisplayModel({ active, cw }: ModelProps) {
+const DRUNK_L = 1.2; // what the visitor has "drunk" so far in the display demo
+export function DisplayModel({ active, cw, ctl }: ModelProps & { ctl: SpecControls["display"] }) {
   const live = useLive();
   const g = useRef<THREE.Group>(null);
   const tRef = useClockRef(active);
-  const pct = useTicker(active, PCTS, 450);
+  const loop = useTicker(active && !ctl, PCTS, 450);
   useFrame((_, dt) => {
     if (!live.current) return;
     tRef.current += dt;
@@ -198,7 +262,16 @@ export function DisplayModel({ active, cw }: ModelProps) {
   });
   return (
     <group ref={g}>
-      <Bottle color={cw.hex} accent={cw.accent} ink={cw.ink} screen={{ amount: `${Math.round(750 - pct * 520)} ml`, tempC: 6, pct }} />
+      <Bottle
+        color={cw.hex}
+        accent={cw.accent}
+        ink={cw.ink}
+        screen={
+          ctl
+            ? { amount: `${ctl.goal.toFixed(2)} L`, tempC: 6, pct: DRUNK_L / ctl.goal, off: !ctl.awake }
+            : { amount: `${Math.round(750 - loop * 520)} ml`, tempC: 6, pct: loop }
+        }
+      />
     </group>
   );
 }

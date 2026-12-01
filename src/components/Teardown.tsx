@@ -117,13 +117,21 @@ export function Teardown() {
           </ol>
         </div>
 
-        <div
-          key={active.name}
-          aria-live="polite"
-          className="absolute right-4 bottom-6 left-4 max-w-sm rounded-card bg-bg/75 p-4 backdrop-blur-sm motion-safe:animate-fade-in md:right-12 md:bottom-16 md:left-auto md:bg-transparent md:p-0 md:backdrop-blur-none"
-        >
-          <h3 className="font-display text-3xl font-semibold">{active.name}</h3>
-          <p className="mt-2 text-muted">{active.body}</p>
+        {/* Mobile: card at the bottom. Desktop: centred in the space right of the bottle. */}
+        <div className="pointer-events-none absolute right-4 bottom-6 left-4 md:inset-y-0 md:right-12 md:left-auto md:flex md:w-[min(28rem,30vw)] md:items-center">
+          <div
+            key={active.name}
+            aria-live="polite"
+            className="pointer-events-auto rounded-card bg-bg/75 p-4 backdrop-blur-sm motion-safe:animate-fade-in md:bg-transparent md:p-0 md:backdrop-blur-none"
+          >
+            {active !== INTRO && (
+              <p className="font-medium text-accent tabular-nums">
+                {String(STAGES.findIndex((st) => st === active) + 1).padStart(2, "0")} / {String(STAGES.length).padStart(2, "0")}
+              </p>
+            )}
+            <h3 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-5xl">{active.name}</h3>
+            <p className="mt-4 text-muted md:text-lg">{active.body}</p>
+          </div>
         </div>
       </div>
     </section>

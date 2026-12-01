@@ -52,7 +52,7 @@ export function WhySipiq() {
   return (
     <section id="why" className={`${wrap} py-24`}>
       <h2 className={h2}>Built for how you live.</h2>
-      <div className="mt-14 grid items-center gap-14 md:grid-cols-2">
+      <div className="mt-14 grid items-center gap-14 md:grid-cols-2 [&>*]:min-w-0">
         <ul className="space-y-9">
           {benefits.map(([title, body], i) => (
             <li key={title}>
@@ -84,34 +84,12 @@ export function WhySipiq() {
   );
 }
 
-const steps = [
-  ["Set your goal", "Tap the lid and choose how much you want to drink today."],
-  ["Drink as usual", "The sensor logs every sip. Refills are handled on their own."],
-  ["Hit 100%", "The bar on the lid fills through the day and turns green when you're done."],
-];
-
-export function HowItWorks() {
-  return (
-    <section className={`${wrap} py-24`}>
-      <h2 className={h2}>How it works</h2>
-      <ol className="mt-12 grid gap-10 md:grid-cols-3">
-        {steps.map(([title, body], i) => (
-          <li key={title} className="border-t border-border pt-6">
-            <span className="font-display text-6xl font-bold text-accent">{i + 1}</span>
-            <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-            <p className="mt-2 text-muted">{body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 // Placeholder: replace with real customer reviews before launch.
 const reviews = [
-  ["I finally drink 3 litres a day without thinking about it.", "A.K., runs before work"],
-  ["Coffee is still hot at lunch, and water is still cold at the gym.", "M.R., commutes by bike"],
-  ["Refilling doesn't mess up the count, which is what sold me.", "S.P., product designer"],
+  // Each quote links to the spec in "The details" that explains it.
+  ["I finally drink 3 litres a day without thinking about it.", "A.K., runs before work", "display", "How the goal works"],
+  ["Coffee is still hot at lunch, and water is still cold at the gym.", "M.R., commutes by bike", "insulation", "Why it stays hot"],
+  ["Refilling doesn't mess up the count, which is what sold me.", "S.P., product designer", "sensor", "How refills are told apart"],
 ];
 
 export function Reviews() {
@@ -119,10 +97,13 @@ export function Reviews() {
     <section className={`${wrap} py-24`}>
       <h2 className={h2}>From early testers</h2>
       <div className="mt-12 grid gap-10 md:grid-cols-3">
-        {reviews.map(([quote, who]) => (
+        {reviews.map(([quote, who, part, link]) => (
           <figure key={who}>
             <blockquote className="font-display text-2xl leading-snug">“{quote}”</blockquote>
             <figcaption className="mt-4 text-sm text-muted">{who}</figcaption>
+            <a href={`#spec-${part}`} className="mt-3 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline">
+              {link} →
+            </a>
           </figure>
         ))}
       </div>

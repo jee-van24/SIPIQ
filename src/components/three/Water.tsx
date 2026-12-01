@@ -28,18 +28,22 @@ const s = new THREE.Vector3();
 const noRot = new THREE.Quaternion();
 const clampSlope = (v: number) => Math.max(-0.6, Math.min(0.6, v));
 
+const HEAT_GLOW = new THREE.Color("#ff7a3d");
+
 /**
  * Water that stays level in world space: when the bottle tilts, the surface lags behind on a spring and sloshes.
  * Small waves ride on the surface (bigger after movement or a sip), and bubbles drift up from the bottom.
  */
-export function Water({ level }: { level: number }) {
+/** `tint`: 0 = cold, 1 = hot; the water glows warmer as it heats up (used by the insulation demo). */
+export function Water({ level, tint = 0 }: { level: number; tint?: number }) {
   const group = useRef<THREE.Group>(null);
   const side = useRef<THREE.CylinderGeometry>(null);
   const top = useRef<THREE.RingGeometry>(null);
   const bubbles = useRef<THREE.InstancedMesh>(null);
   const isTop = useRef<boolean[]>([]);
   const bubbleState = useRef<Bubble[]>([]);
-  const sim = useRef({ t: 0, level, sx: 0, sz: 0, vx: 0, vz: 0, agit: 0 });
+  const sim = useRef({ t: 0, level, sx: 0, sz: 0, vx: 0, vz: 0, agit: 0, tint });
+  const mats = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
 
   // Side wall: remember which vertices are on the top rim, and shade deeper blue toward the bottom.
   useEffect(() => {
@@ -59,6 +63,8 @@ export function Water({ level }: { level: number }) {
     st.t += dt;
     const levelDelta = level - st.level;
     st.level += levelDelta * ease(dt, 3);
+    st.tint += (tint - st.tint) * ease(dt, 4);
+    mats.current.forEach((m) => m && (m.emissiveIntensity = st.tint * 1.4));
     const g = group.current!;
     g.visible = st.level > 0.004;
     if (!g.visible) return;
@@ -112,15 +118,15 @@ export function Water({ level }: { level: number }) {
     <group ref={group}>
       <mesh renderOrder={1}>
         <cylinderGeometry ref={side} args={[WATER_R, WATER_R, 1, 64, 1, true]} />
-        <meshPhysicalMaterial vertexColors transparent opacity={0.62} roughness={0.08} clearcoat={1} envMapIntensity={1.4} side={THREE.DoubleSide} depthWrite={false} />
+        <meshPhysicalMaterial ref={(m) => { mats.current[0] = m; }} emissive={HEAT_GLOW} emissiveIntensity={0} vertexColors transparent opacity={0.62} roughness={0.08} clearcoat={1} envMapIntensity={1.4} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} renderOrder={2}>
         <ringGeometry ref={top} args={[0.0001, WATER_R, 64, 10]} />
-        <meshPhysicalMaterial color="#b6ecfb" transparent opacity={0.72} roughness={0.03} clearcoat={1} clearcoatRoughness={0.02} envMapIntensity={2} side={THREE.DoubleSide} depthWrite={false} />
+        <meshPhysicalMaterial ref={(m) => { mats.current[1] = m; }} emissive={HEAT_GLOW} emissiveIntensity={0} color="#b6ecfb" transparent opacity={0.72} roughness={0.03} clearcoat={1} clearcoatRoughness={0.02} envMapIntensity={2} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <mesh rotation-x={Math.PI / 2} position-y={WATER_BOTTOM}>
         <circleGeometry args={[WATER_R, 48]} />
-        <meshStandardMaterial color="#1d6fa8" transparent opacity={0.6} />
+        <meshStandardMaterial ref={(m) => { mats.current[2] = m; }} emissive={HEAT_GLOW} emissiveIntensity={0} color="#1d6fa8" transparent opacity={0.6} />
       </mesh>
       <instancedMesh ref={bubbles} args={[undefined, undefined, BUBBLES]} renderOrder={3}>
         <sphereGeometry args={[1, 10, 8]} />
