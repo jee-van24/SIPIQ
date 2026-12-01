@@ -130,9 +130,6 @@ export function InsulationModel({ active, cw }: ModelProps) {
       <mesh geometry={geo.cap} position-y={1.17}>
         <meshStandardMaterial color="#1d2126" roughness={0.5} metalness={0.3} />
       </mesh>
-      <mesh geometry={geo.loop} position-y={1.34}>
-        <meshPhysicalMaterial color={cw.hex} roughness={0.5} />
-      </mesh>
       <mesh geometry={geo.base} position-y={-1.225}>
         <meshStandardMaterial color="#1d2126" roughness={0.6} />
       </mesh>

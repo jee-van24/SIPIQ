@@ -44,7 +44,7 @@ export function Hero() {
 const benefits = [
   ["Healthier by habit", "Small, steady sips add up. A daily goal on the lid turns drinking enough water into something you stop having to think about."],
   ["Hot or cold, all day", "24 hours cold, 12 hours hot. One bottle for your morning coffee and your evening workout."],
-  ["Goes where you go", "Leak-proof lid, a carry loop, and sizes that fit a cup holder, a bike cage or a gym bag."],
+  ["Goes where you go", "A leak-proof lid and sizes that fit a cup holder, a bike cage or a gym bag."],
   ["Charge twice a month", "Up to 14 days on a charge. Snap on the magnetic USB-C cable and you're set."],
 ];
 

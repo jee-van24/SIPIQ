@@ -115,6 +115,27 @@ function Print({ geometry, map, matRef }: { geometry: THREE.BufferGeometry; map:
   );
 }
 
+/* ---------- powder-coat grain ---------- */
+
+// Fine speckle used as a bump + roughness map so the coating reads as a real sprayed finish, not flat CG plastic.
+let grain: THREE.CanvasTexture | null = null;
+function grainTexture() {
+  if (grain) return grain;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const c = canvas.getContext("2d")!;
+  const img = c.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 200 + Math.random() * 55;
+    img.data.set([v, v, v, 255], i);
+  }
+  c.putImageData(img, 0, 0);
+  grain = new THREE.CanvasTexture(canvas);
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  grain.repeat.set(10, 20);
+  return grain;
+}
+
 /* ---------- lighting ---------- */
 
 /** Image-based lighting + key, fill and a cool rim light so bottles separate from the dark page. Once per Canvas. */
@@ -175,7 +196,6 @@ export function Bottle({
   const fin = useRef(finish);
   const body = useRef(new THREE.Color());
   const linerMats = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
-  const loopMat = useRef<THREE.MeshPhysicalMaterial>(null);
   const lid = useRef<THREE.Group>(null);
   const capMat = useRef<THREE.MeshStandardMaterial>(null);
   const screenMesh = useRef<THREE.Mesh>(null);
@@ -217,11 +237,11 @@ export function Bottle({
       if (!m) return;
       m.color.copy(body.current);
       m.metalness = f;
-      m.roughness = 0.5 - 0.3 * f;
-      m.envMapIntensity = 0.55 + 0.9 * f;
+      m.roughness = 0.68 - 0.43 * f;
+      m.envMapIntensity = 0.6 + 0.85 * f;
+      m.sheen = 0.35 * (1 - f);
     });
     printMats.current.forEach((m) => m && (m.opacity = (1 - f) * (glass ? 0.5 : 1)));
-    loopMat.current?.color.copy(tint.current);
 
     if (!explode) return;
     const s = (smoothed.current += (explode.current - smoothed.current) * ease(dt, 7));
@@ -256,10 +276,16 @@ export function Bottle({
         shellMats.current[i] = m;
       }}
       color={color}
-      roughness={0.5}
-      envMapIntensity={0.55}
-      clearcoat={0.3}
-      clearcoatRoughness={0.45}
+      roughness={0.68}
+      roughnessMap={grainTexture()}
+      bumpMap={grainTexture()}
+      bumpScale={0.6}
+      envMapIntensity={0.6}
+      clearcoat={0.08}
+      clearcoatRoughness={0.6}
+      sheen={0.35}
+      sheenRoughness={0.7}
+      sheenColor="#ffffff"
       side={THREE.DoubleSide}
       transparent={glass}
       opacity={glass ? 0.2 : 1}
@@ -284,6 +310,11 @@ export function Bottle({
       </mesh>
     );
   const print = printTextures(ink);
+  const collar = (geometry: THREE.BufferGeometry) => (
+    <mesh geometry={geometry}>
+      <meshStandardMaterial color="#d6dade" metalness={1} roughness={0.26} side={THREE.DoubleSide} />
+    </mesh>
+  );
 
   return (
     <group {...group}>
@@ -291,6 +322,7 @@ export function Bottle({
         <mesh geometry={geo.shellFull}>
           {shellMat(0)}
           <Print geometry={geo.printFull} map={print.full} matRef={(m) => (printMats.current[0] = m)} />
+          {collar(geo.collarFull)}
         </mesh>
       ) : (
         <>
@@ -298,21 +330,23 @@ export function Bottle({
             {shellMat(0)}
             <Print geometry={geo.printA} map={print.a} matRef={(m) => (printMats.current[0] = m)} />
             {liner(0, geo.shellA)}
+            {collar(geo.collarA)}
           </mesh>
           <mesh ref={shellB} geometry={geo.shellB}>
             {shellMat(1)}
             <Print geometry={geo.printB} map={print.b} matRef={(m) => (printMats.current[1] = m)} />
             {liner(1, geo.shellB)}
+            {collar(geo.collarB)}
           </mesh>
         </>
       )}
 
       <group ref={lid}>
         <mesh geometry={geo.cap} position-y={1.17}>
-          <meshStandardMaterial ref={capMat} color="#1d2126" roughness={0.5} metalness={0.3} emissive={accent} emissiveIntensity={0} />
+          <meshStandardMaterial ref={capMat} color="#1b1e22" roughness={0.42} metalness={0.15} emissive={accent} emissiveIntensity={0} />
         </mesh>
         <mesh geometry={geo.grip} position-y={1.06}>
-          <meshStandardMaterial color="#15181c" roughness={0.7} flatShading />
+          <meshStandardMaterial color="#141619" roughness={0.6} metalness={0.2} />
         </mesh>
         {explode &&
           [0.975, 0.995, 1.015].map((y) => (
@@ -320,18 +354,18 @@ export function Bottle({
               <meshStandardMaterial color="#9aa3ad" metalness={1} roughness={0.3} />
             </mesh>
           ))}
-        <mesh geometry={geo.loop} position-y={1.34}>
-          <meshPhysicalMaterial ref={loopMat} color={color} roughness={0.5} />
-        </mesh>
       </group>
 
       {!lite && (
         <>
           <mesh ref={screenMesh} geometry={geo.screen} position-y={1.17}>
             <meshBasicMaterial map={screenTex} toneMapped={false} />
+            <mesh geometry={geo.screenGlass}>
+              <meshPhysicalMaterial color="#000000" roughness={0.04} metalness={0} transparent opacity={0.18} clearcoat={1} envMapIntensity={1.4} depthWrite={false} />
+            </mesh>
           </mesh>
           <mesh ref={base} geometry={geo.base} position-y={-1.225}>
-            <meshStandardMaterial color="#1d2126" roughness={0.6} metalness={0.3} />
+            <meshStandardMaterial color="#1a1c1f" roughness={0.85} />
           </mesh>
         </>
       )}

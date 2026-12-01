@@ -12,7 +12,7 @@ const ease = (dt: number, speed: number) => 1 - Math.exp(-dt * speed);
 const OFFSCREEN = 6;
 const CAMERA_Z = 9;
 const TAN_HALF_FOV = Math.tan((15 * Math.PI) / 180); // camera fov is 30°
-const BOTTLE_HALF_H = 1.3; // half the bottle's height, loop included, at scale 1
+const BOTTLE_HALF_H = 1.3; // half the bottle's height (foot to lid top), at scale 1
 const indexOf = (c: Colorway) => colorways.findIndex((x) => x.id === c.id);
 
 /**
