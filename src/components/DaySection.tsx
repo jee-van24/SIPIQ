@@ -49,7 +49,12 @@ export function DaySection() {
                 aria-hidden
                 className="pointer-events-none absolute right-[4vw] bottom-[4vh] font-display text-[26vw] leading-none font-extrabold text-transparent [-webkit-text-stroke:2px_var(--color-border)] md:text-[17vw]"
               >
-                {d.time}
+                {/* "06:30": fill the hour's last digit and the minutes' first digit in the accent, leave the rest outlined. */}
+                {[...d.time].map((ch, k) => (
+                  <span key={k} className={k === 1 || k === 3 ? "text-accent [-webkit-text-stroke:0]" : undefined}>
+                    {ch}
+                  </span>
+                ))}
               </span>
               <div className="relative mt-40 max-w-md md:mt-0 md:self-center">
                 <p className="font-medium text-accent">{d.audience}</p>
