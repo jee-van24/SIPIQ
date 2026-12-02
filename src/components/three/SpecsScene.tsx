@@ -24,7 +24,7 @@ const MODELS = {
 const WARMUP_FRAMES = 3;
 
 /**
- * Hands over between specs: the old model sinks and turns away while the next rises into place.
+ * Hands over between specs: the old model shrinks away as it drops and turns, while the next grows in from below.
  * For the first few frames every slot is drawn at near-zero scale, so all shaders and textures are ready on the GPU
  * before any of them is first needed (otherwise the first switch to each spec hitches while it compiles).
  */
@@ -34,15 +34,19 @@ function Slot({ active, children }: { active: boolean; children: React.ReactNode
   const live = useRef(false);
   const frames = useRef(0);
   useFrame((_, dt) => {
-    p.current += ((active ? 1 : 0) - p.current) * ease(dt, 5);
+    // Leaving is a little quicker than arriving, so the outgoing model is mostly gone before the new one fills in.
+    p.current += ((active ? 1 : 0) - p.current) * ease(dt, active ? 4.5 : 6.5);
     const v = p.current;
-    const shown = v > 0.01;
+    const k = v * v * (3 - 2 * v); // smoothstep: eases in and out, no sudden start or stop
+    // Scale runs all the way to zero, so a model is only hidden once it has already shrunk out of sight.
+    const shown = k > 0.002;
     const warming = frames.current++ < WARMUP_FRAMES;
     live.current = shown;
     g.current!.visible = shown || warming;
-    g.current!.scale.setScalar(shown ? 0.7 + 0.3 * v : 0.0001);
-    g.current!.position.set(pointer.x * 0.08, (1 - v) * -1.4, 0);
-    g.current!.rotation.y = (1 - v) * -0.9;
+    g.current!.scale.setScalar(shown ? k : 0.0001);
+    // The new spec rises from below while the old one drops away and turns the other way.
+    g.current!.position.set(pointer.x * 0.08, (1 - k) * (active ? -1.2 : -0.6), 0);
+    g.current!.rotation.y = (1 - k) * (active ? -0.9 : 0.9);
   });
   return (
     <LiveContext value={live}>
