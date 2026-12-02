@@ -2,9 +2,10 @@
 import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { currentUser } from "@/lib/auth/server";
 import { createOrder, type Order } from "@/lib/db";
-import { sendShippedEmail } from "@/lib/email";
+import { notifyCustomer, notifyOwner } from "@/lib/notify";
 import { discountFor } from "@/lib/offer";
 import { CART_COOKIE, getCart } from "@/lib/shopify";
 
@@ -20,7 +21,7 @@ function businessDaysFromNow(days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-// Demo checkout: no payment is taken. The order is saved to the database, marked shipped, and the customer is emailed.
+// Demo checkout: no payment is taken. The order is saved, marked shipped, and you (the owner) get an email and WhatsApp alert.
 export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<CheckoutState> {
   const user = await currentUser();
   if (!user) redirect("/login?next=/checkout");
@@ -58,7 +59,9 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     arrives_by: businessDaysFromNow(5),
   };
   await createOrder(user.id, order);
-  await sendShippedEmail({ ...order, status: "shipped", created_at: new Date().toISOString() }).catch((e) => console.error("[email]", e));
+  // Alerts go out after the response, so the customer reaches the thank-you page straight away.
+  const saved = { ...order, status: "shipped", created_at: new Date().toISOString() };
+  after(() => Promise.all([notifyOwner(saved), notifyCustomer(saved)]));
 
   (await cookies()).delete(CART_COOKIE); // the next add-to-cart starts a fresh cart
   redirect(`/checkout/thanks/${order.id}`);
