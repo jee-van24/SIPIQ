@@ -1,6 +1,7 @@
 "use client";
 import { Canvas, useFrame, useThree, type CanvasProps } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
+import type * as THREE from "three";
 import { BottleSvg } from "../BottleSvg";
 import { Lights } from "./Bottle";
 
@@ -31,10 +32,32 @@ function AdaptiveDpr() {
   return null;
 }
 
+/**
+ * Compiles every shader in the background (KHR_parallel_shader_compile) and uploads textures as soon as the canvas
+ * mounts, so a scene scrolling into view doesn't freeze for 50-170ms while its first frame compiles them.
+ */
+function Precompile({ onReady }: { onReady: (ready: boolean) => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let alive = true;
+    gl.compileAsync(scene, camera).then(() => {
+      if (!alive) return;
+      scene.traverse((o) => {
+        for (const m of [(o as THREE.Mesh).material].flat())
+          if (m) for (const v of Object.values(m)) if ((v as THREE.Texture | null)?.isTexture) gl.initTexture(v);
+      });
+      onReady(true);
+    });
+    return () => void (alive = false);
+  }, [gl, scene, camera, onReady]);
+  return null;
+}
+
 /** Canvas that only renders frames while on screen, with a flat SVG bottle when WebGL is unavailable. */
 export function SceneCanvas({ children, className = "absolute inset-0", ...props }: CanvasProps & { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "400px" });
     io.observe(ref.current!);
@@ -46,13 +69,14 @@ export function SceneCanvas({ children, className = "absolute inset-0", ...props
       <Canvas
         dpr={[1, 2]}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
-        frameloop={inView ? "always" : "never"}
+        frameloop={inView && ready ? "always" : "never"}
         fallback={<BottleSvg className="mx-auto h-full max-h-[70vh]" />}
         {...props}
       >
         <AdaptiveDpr />
         <Lights />
         {children}
+        <Precompile onReady={setReady} />
       </Canvas>
     </div>
   );
