@@ -33,7 +33,7 @@ export function ProductForm({ product }: { product: Product }) {
 
   return (
     <div className="mt-6 grid gap-12 md:grid-cols-2">
-      <ProductVisual product={product} color={color?.hex} />
+      <ProductVisual product={product} color={color} size={size} />
 
       <div className="space-y-8">
         <div>

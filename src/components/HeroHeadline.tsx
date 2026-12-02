@@ -18,6 +18,7 @@ export function HeroHeadline({ bottomId }: { bottomId: string }) {
     const h1 = ref.current!;
     const [a, b] = Array.from(h1.children) as HTMLElement[];
     const fit = () => {
+      if (!h1.isConnected) return; // a late fonts.ready / resize after leaving the page
       const stacked = !window.matchMedia("(min-width: 768px)").matches;
       const avail = h1.clientWidth;
       h1.style.fontSize = "100px";

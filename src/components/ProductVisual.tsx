@@ -1,16 +1,30 @@
-import { BottleSvg } from "./BottleSvg";
+"use client";
+import { ProductScene } from "./three";
+import type { ProductModel } from "./three/ProductScene";
+import { useColorway } from "@/lib/colorway";
 import type { Product } from "@/lib/products";
 
-// Placeholder visuals until product photography exists.
-export function ProductVisual({ product, color, className = "" }: { product: Product; color?: string; className?: string }) {
-  const hex = color ?? product.colors[0].hex;
+const MODELS: Record<string, ProductModel> = { sipiq: "bottle", "smart-lid": "lid", "grip-sleeve": "sleeve", "charging-cable": "cable" };
+
+/** Interactive 3D model of a product: drag to spin or roll it. Bottles default to the site's current colorway. */
+export function ProductVisual({
+  product,
+  color,
+  size,
+  className = "",
+}: {
+  product: Product;
+  color?: { name: string; hex: string };
+  size?: string;
+  className?: string;
+}) {
+  const cw = useColorway();
+  const c = color ?? (product.kind === "bottle" ? product.colors.find((x) => x.name.toLowerCase() === cw.id) : undefined) ?? product.colors[0];
   return (
-    <div className={`flex aspect-square items-center justify-center rounded-card bg-surface ${className}`}>
-      {product.kind === "bottle" ? (
-        <BottleSvg level={0.6} color={hex} className="h-3/4" />
-      ) : (
-        <div className="h-1/2 w-1/2 rounded-card" style={{ background: hex }} aria-hidden />
-      )}
+    // touch-pan-y: vertical swipes still scroll the page on phones; sideways drags spin the model.
+    <div className={`relative aspect-square touch-pan-y overflow-hidden rounded-card bg-surface ${className}`}>
+      {c && <ProductScene model={MODELS[product.slug] ?? "bottle"} color={c} size={size} />}
+      <p className="pointer-events-none absolute right-0 bottom-3 left-0 text-center text-xs text-muted">Drag to spin</p>
     </div>
   );
 }

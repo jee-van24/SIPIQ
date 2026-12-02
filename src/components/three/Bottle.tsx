@@ -170,6 +170,8 @@ type Props = {
   screen?: ScreenData;
   explode?: RefObject<number>; // teardown scroll progress
   lite?: boolean; // background bottles: outer parts only
+  lidOnly?: boolean; // just the smart lid and its screen (the spare-lid product)
+  capColor?: string; // lid colour (spare lids come in more than one)
   tintSpeed?: number; // how fast the body colour blends to a new colour (Infinity = instant)
   finish?: number; // 0 = powder coat, 1 = bare brushed steel (blends smoothly)
   glass?: boolean; // see-through shell showing the water and level sensor
@@ -185,6 +187,8 @@ export function Bottle({
   screen,
   explode,
   lite,
+  lidOnly,
+  capColor = "#1b1e22",
   tintSpeed = 4,
   finish = 0,
   glass,
@@ -319,7 +323,7 @@ export function Bottle({
 
   return (
     <group {...group}>
-      {lite ? (
+      {lidOnly ? null : lite ? (
         <mesh geometry={geo.shellFull}>
           {shellMat(0)}
           <Print geometry={geo.printFull} map={print.full} matRef={(m) => (printMats.current[0] = m)} />
@@ -344,7 +348,7 @@ export function Bottle({
 
       <group ref={lid}>
         <mesh geometry={geo.cap} position-y={1.17}>
-          <meshStandardMaterial ref={capMat} color="#1b1e22" roughness={0.42} metalness={0.15} emissive={accent} emissiveIntensity={0} />
+          <meshStandardMaterial ref={capMat} color={capColor} roughness={0.42} metalness={0.15} emissive={accent} emissiveIntensity={0} />
         </mesh>
         <mesh geometry={geo.grip} position-y={1.035}>
           <meshStandardMaterial color="#141619" roughness={0.6} metalness={0.2} />
@@ -365,9 +369,11 @@ export function Bottle({
               <meshPhysicalMaterial color="#000000" roughness={0.04} metalness={0} transparent opacity={0.18} clearcoat={1} envMapIntensity={1.4} depthWrite={false} />
             </mesh>
           </mesh>
-          <mesh ref={base} geometry={geo.base} position-y={-1.225}>
-            <meshStandardMaterial color="#1a1c1f" roughness={0.85} />
-          </mesh>
+          {!lidOnly && (
+            <mesh ref={base} geometry={geo.base} position-y={-1.225}>
+              <meshStandardMaterial color="#1a1c1f" roughness={0.85} />
+            </mesh>
+          )}
         </>
       )}
 
