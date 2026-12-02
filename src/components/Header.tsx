@@ -1,10 +1,14 @@
-"use client";
 import Link from "next/link";
+import { Suspense } from "react";
 import { brand } from "@/lib/brand";
-import { useCart } from "@/lib/cart";
+import { getCart } from "@/lib/shopify";
+
+// Reads the cart cookie, so it streams in after the prerendered shell.
+async function CartCount() {
+  return <>({(await getCart())?.totalQuantity ?? 0})</>;
+}
 
 export function Header() {
-  const count = useCart().reduce((n, l) => n + l.qty, 0);
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-bg/90 backdrop-blur">
       <nav className="flex items-center justify-between px-6 py-4 md:px-12">
@@ -21,7 +25,10 @@ export function Header() {
           </Link>
           <Link href="/shop">Shop</Link>
           <Link href="/cart" className="rounded-full bg-fg px-4 py-2 text-bg">
-            Cart ({count})
+            Cart{" "}
+            <Suspense fallback="(0)">
+              <CartCount />
+            </Suspense>
           </Link>
         </div>
       </nav>

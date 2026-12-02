@@ -89,3 +89,17 @@ button:not(:disabled),
 summary {
   cursor: pointer;
 }
+
+/* Policy text comes from Shopify as plain HTML: give its headings, lists and links some structure. */
+.policy :is(h1, h2, h3) {
+  margin-top: 2rem;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+.policy ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.policy a {
+  text-decoration: underline;
+}

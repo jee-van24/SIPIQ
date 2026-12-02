@@ -9,10 +9,14 @@ export function Footer() {
           <p className="font-display text-2xl font-extrabold tracking-tight text-fg">{brand.name}</p>
           <p className="mt-1">{brand.motto}</p>
         </div>
-        <div className="flex gap-6">
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-3">
           <Link href="/shop">Shop</Link>
-          <a href={`mailto:${brand.email}`}>Contact</a>
-        </div>
+          <a href={`mailto:${brand.email}`}>Contact &amp; grievances</a>
+          <Link href="/shipping">Shipping</Link>
+          <Link href="/refunds">30-day returns</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+        </nav>
       </div>
     </footer>
   );

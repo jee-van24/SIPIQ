@@ -2,19 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductForm } from "./ProductForm";
-import { getProduct, products } from "@/lib/products";
+import { getProduct, getProducts } from "@/lib/shopify";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  const handles = (await getProducts()).map((p) => ({ slug: p.slug }));
+  // Cache Components needs at least one path; "sipiq" keeps the build working while the store is still empty.
+  return handles.length ? handles : [{ slug: "sipiq" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/shop/[slug]">): Promise<Metadata> {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   return product ? { title: product.name, description: product.blurb } : {};
 }
 
 export default async function ProductPage({ params }: PageProps<"/shop/[slug]">) {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) notFound();
 
   return (

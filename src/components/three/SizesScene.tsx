@@ -8,11 +8,10 @@ import { Shadow } from "./Props";
 import { SceneCanvas } from "./SceneCanvas";
 import { useColorway, type Colorway } from "@/lib/colorway";
 import { pointer, prefersReducedMotion, setCursor } from "@/lib/pointer";
-import { getProduct } from "@/lib/products";
+import { bottleSizes } from "@/lib/products";
 
 const FLOOR = -1.3;
-const bottle = getProduct("sipiq")!;
-const SIZES = bottle.sizes!.map((s, i) => ({
+const SIZES = bottleSizes.map((s, i) => ({
   ...s,
   scale: [0.78, 0.9, 1][i],
   x: [-1.4, 0, 1.45][i],
@@ -86,7 +85,7 @@ export default function SizesScene() {
   const cw = useColorway();
   return (
     <SceneCanvas className="relative h-[420px] w-full" camera={{ position: [0, 0.5, 8], fov: 30 }}>
-      <Trio cw={cw} onSelect={() => router.push(`/shop/${bottle.slug}`)} />
+      <Trio cw={cw} onSelect={() => router.push("/shop/sipiq")} />
     </SceneCanvas>
   );
 }

@@ -1,0 +1,19 @@
+Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant SKU,Variant Grams,Variant Inventory Tracker,Variant Inventory Qty,Variant Inventory Policy,Variant Fulfillment Service,Variant Price,Variant Requires Shipping,Variant Taxable,Status
+sipiq,SIPIQ Smart Bottle,"<p>Double-wall vacuum insulation keeps drinks cold for 24 hours or hot for 12. A built-in level sensor tracks every sip, ignores refills, and shows your progress toward your daily goal on the touchscreen.</p>",SIPIQ,Bottle,,TRUE,Color,Glacier,Size,500 ml,SIPIQ-GLA-500ML,350,shopify,50,deny,manual,1999.00,TRUE,TRUE,active
+sipiq,,,,,,,,Glacier,,750 ml,SIPIQ-GLA-750ML,420,shopify,50,deny,manual,2199.00,TRUE,TRUE,
+sipiq,,,,,,,,Glacier,,1 L,SIPIQ-GLA-1L,500,shopify,50,deny,manual,2399.00,TRUE,TRUE,
+sipiq,,,,,,,,Lilac,,500 ml,SIPIQ-LIL-500ML,350,shopify,50,deny,manual,1999.00,TRUE,TRUE,
+sipiq,,,,,,,,Lilac,,750 ml,SIPIQ-LIL-750ML,420,shopify,50,deny,manual,2199.00,TRUE,TRUE,
+sipiq,,,,,,,,Lilac,,1 L,SIPIQ-LIL-1L,500,shopify,50,deny,manual,2399.00,TRUE,TRUE,
+sipiq,,,,,,,,Blush,,500 ml,SIPIQ-BLU-500ML,350,shopify,50,deny,manual,1999.00,TRUE,TRUE,
+sipiq,,,,,,,,Blush,,750 ml,SIPIQ-BLU-750ML,420,shopify,50,deny,manual,2199.00,TRUE,TRUE,
+sipiq,,,,,,,,Blush,,1 L,SIPIQ-BLU-1L,500,shopify,50,deny,manual,2399.00,TRUE,TRUE,
+sipiq,,,,,,,,Sage,,500 ml,SIPIQ-SAG-500ML,350,shopify,50,deny,manual,1999.00,TRUE,TRUE,
+sipiq,,,,,,,,Sage,,750 ml,SIPIQ-SAG-750ML,420,shopify,50,deny,manual,2199.00,TRUE,TRUE,
+sipiq,,,,,,,,Sage,,1 L,SIPIQ-SAG-1L,500,shopify,50,deny,manual,2399.00,TRUE,TRUE,
+smart-lid,Spare Smart Lid,<p>A spare smart lid with the touchscreen and level sensor. Fits every SIPIQ size.</p>,SIPIQ,Accessory,,TRUE,Color,Midnight,,,LID-MID,120,shopify,50,deny,manual,899.00,TRUE,TRUE,active
+smart-lid,,,,,,,,Glacier,,,LID-GLA,120,shopify,50,deny,manual,899.00,TRUE,TRUE,
+grip-sleeve,Silicone Grip Sleeve,<p>A food-grade silicone sleeve that protects the bottle from dents and makes it easier to grip.</p>,SIPIQ,Accessory,,TRUE,Color,Charcoal,,,SLV-CHA,80,shopify,50,deny,manual,349.00,TRUE,TRUE,active
+grip-sleeve,,,,,,,,Sage,,,SLV-SAG,80,shopify,50,deny,manual,349.00,TRUE,TRUE,
+grip-sleeve,,,,,,,,Coral,,,SLV-COR,80,shopify,50,deny,manual,349.00,TRUE,TRUE,
+charging-cable,Magnetic Charging Cable,<p>A spare 1 m magnetic charging cable with a USB-C plug.</p>,SIPIQ,Accessory,,TRUE,Color,Black,,,CBL-BLA,60,shopify,50,deny,manual,299.00,TRUE,TRUE,active

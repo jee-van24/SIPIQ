@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductVisual } from "@/components/ProductVisual";
-import { formatPrice, products } from "@/lib/products";
+import { formatPrice } from "@/lib/products";
+import { getProducts } from "@/lib/shopify";
 
 export const metadata: Metadata = {
   title: "Shop",
   description: "Shop the smart insulated bottle and accessories.",
 };
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  const products = await getProducts();
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
       <h1 className="text-4xl font-bold tracking-tight">Shop</h1>

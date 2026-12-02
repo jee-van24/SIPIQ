@@ -1,13 +1,14 @@
-"use client";
 import Link from "next/link";
-import { cart, useCart } from "@/lib/cart";
+import { setLineQty } from "./actions";
 import { formatPrice } from "@/lib/products";
+import { getCart } from "@/lib/shopify";
 
-export function CartView() {
-  const lines = useCart();
-  const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0);
+// Server-rendered from the Shopify cart. The buttons are plain forms, so they work before any JS loads.
+export async function CartView() {
+  const cart = await getCart();
+  const lines = cart?.lines.nodes ?? [];
 
-  if (!lines.length)
+  if (!cart || !lines.length)
     return (
       <p className="mt-10 text-muted">
         Your cart is empty.{" "}
@@ -17,41 +18,59 @@ export function CartView() {
       </p>
     );
 
+  const qtyButton = (lineId: string, qty: number, label: string, text: string) => (
+    <form action={setLineQty.bind(null, lineId, qty)}>
+      <button aria-label={label} className="px-3 py-1">
+        {text}
+      </button>
+    </form>
+  );
+
   return (
     <div className="mt-10">
       <ul className="divide-y divide-border border-y border-border">
-        {lines.map((l) => (
-          <li key={l.key} className="flex flex-wrap items-center gap-4 py-5">
-            <div className="flex-1">
-              <Link href={`/shop/${l.slug}`} className="font-medium">
-                {l.name}
-              </Link>
-              <p className="text-sm text-muted">{[l.color, l.size].filter(Boolean).join(" · ")}</p>
-            </div>
-            <div className="flex items-center rounded-full border border-border">
-              <button onClick={() => cart.setQty(l.key, l.qty - 1)} aria-label={`Decrease ${l.name}`} className="px-3 py-1">
-                −
-              </button>
-              <span className="w-6 text-center text-sm">{l.qty}</span>
-              <button onClick={() => cart.setQty(l.key, l.qty + 1)} aria-label={`Increase ${l.name}`} className="px-3 py-1">
-                +
-              </button>
-            </div>
-            <p className="w-20 text-right font-medium">{formatPrice(l.unitPrice * l.qty)}</p>
-            <button onClick={() => cart.remove(l.key)} className="text-sm text-muted underline">
-              Remove
-            </button>
-          </li>
-        ))}
+        {lines.map((l) => {
+          const { product, title } = l.merchandise;
+          return (
+            <li key={l.id} className="flex flex-wrap items-center gap-4 py-5">
+              <div className="flex-1">
+                <Link href={`/shop/${product.handle}`} className="font-medium">
+                  {product.title}
+                </Link>
+                {title !== "Default Title" && <p className="text-sm text-muted">{title.replace(" / ", " · ")}</p>}
+              </div>
+              <div className="flex items-center rounded-full border border-border">
+                {qtyButton(l.id, l.quantity - 1, `Decrease ${product.title}`, "−")}
+                <span className="w-6 text-center text-sm">{l.quantity}</span>
+                {l.quantity < 10 && qtyButton(l.id, l.quantity + 1, `Increase ${product.title}`, "+")}
+              </div>
+              <p className="w-20 text-right font-medium">{formatPrice(Number(l.cost.totalAmount.amount))}</p>
+              <form action={setLineQty.bind(null, l.id, 0)}>
+                <button className="text-sm text-muted underline">Remove</button>
+              </form>
+            </li>
+          );
+        })}
       </ul>
       <div className="mt-6 flex justify-between text-lg">
         <span>Subtotal</span>
-        <span className="font-semibold">{formatPrice(subtotal)}</span>
+        <span className="font-semibold">{formatPrice(Number(cart.cost.subtotalAmount.amount))}</span>
       </div>
-      <p className="mt-1 text-sm text-muted">Shipping and taxes are calculated at checkout.</p>
-      <button disabled className="mt-8 w-full rounded-full bg-accent px-6 py-3 font-medium text-accent-fg opacity-50">
-        Checkout coming soon
-      </button>
+      <p className="mt-1 text-sm text-muted">Prices include GST. Free shipping across India.</p>
+      <Link href="/checkout" className="mt-8 block w-full rounded-full bg-accent px-6 py-3 text-center font-medium text-accent-fg">
+        Checkout
+      </Link>
+      <p className="mt-3 text-center text-sm text-muted">
+        By placing an order you agree to our{" "}
+        <Link href="/terms" className="underline">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/refunds" className="underline">
+          Refund policy
+        </Link>
+        .
+      </p>
     </div>
   );
 }
