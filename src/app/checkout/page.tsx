@@ -6,16 +6,15 @@ import { CheckoutForm } from "./CheckoutForm";
 import { currentUser } from "@/lib/auth/server";
 import { OFFER, discountFor } from "@/lib/offer";
 import { formatPrice } from "@/lib/products";
-import { getCart } from "@/lib/shopify";
+import { getCart } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Checkout" };
 
 async function Checkout() {
   const user = await currentUser();
   if (!user) redirect("/login?next=/checkout");
-  const cart = await getCart();
-  const lines = cart?.lines.nodes ?? [];
-  if (!cart || !lines.length)
+  const { lines, subtotal } = await getCart();
+  if (!lines.length)
     return (
       <p className="mt-10 text-muted">
         Your cart is empty.{" "}
@@ -24,7 +23,6 @@ async function Checkout() {
         </Link>
       </p>
     );
-  const subtotal = Math.round(Number(cart.cost.subtotalAmount.amount));
   const discount = discountFor(subtotal);
   const total = formatPrice(subtotal - discount);
   return (
@@ -34,12 +32,12 @@ async function Checkout() {
           {lines.map((l) => (
             <li key={l.id} className="flex justify-between gap-4 py-4">
               <div>
-                <p className="font-medium">{l.merchandise.product.title}</p>
+                <p className="font-medium">{l.title}</p>
                 <p className="text-sm text-muted">
-                  {l.merchandise.title !== "Default Title" && `${l.merchandise.title.replace(" / ", " · ")} · `}Qty {l.quantity}
+                  {l.variant && `${l.variant} · `}Qty {l.quantity}
                 </p>
               </div>
-              <p className="font-medium">{formatPrice(Number(l.cost.totalAmount.amount))}</p>
+              <p className="font-medium">{formatPrice(l.total)}</p>
             </li>
           ))}
         </ul>
@@ -60,7 +58,7 @@ async function Checkout() {
           <span>{total}</span>
         </div>
       </section>
-      <CheckoutForm total={total} name={user.name ?? ""} email={user.email ?? ""} />
+      <CheckoutForm total={total} name={user.name ?? ""} email={user.email ?? ""} upi={!!process.env.UPI_ID} />
     </div>
   );
 }

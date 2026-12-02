@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ColorwayPicker } from "./ColorwayPicker";
@@ -6,7 +7,8 @@ import { Reveal } from "./Reveal";
 import { HeroScene, SizesScene } from "./three";
 import { brand } from "@/lib/brand";
 import { formatPrice } from "@/lib/products";
-import { getProduct } from "@/lib/shopify";
+import { getProduct } from "@/lib/catalog";
+import { listReviews } from "@/lib/db";
 
 const wrap = "mx-auto max-w-6xl px-6";
 const h2 = "font-display text-4xl font-bold tracking-tight md:text-6xl";
@@ -88,26 +90,25 @@ export async function WhySipiq() {
   );
 }
 
-// Placeholder: replace with real customer reviews before launch.
-const reviews = [
-  // Each quote links to the spec in "The details" that explains it.
-  ["I finally drink 3 litres a day without thinking about it.", "A.K., runs before work", "display", "How the goal works"],
-  ["Coffee is still hot at lunch, and water is still cold at the gym.", "M.R., commutes by bike", "insulation", "Why it stays hot"],
-  ["Refilling doesn't mess up the count, which is what sold me.", "S.P., product designer", "sensor", "How refills are told apart"],
-];
-
-export function Reviews() {
+// Approved customer reviews (moderated in /admin/reviews). The section hides itself until there are some.
+export async function Reviews() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("reviews");
+  const reviews = (await listReviews(true)).slice(0, 6);
+  if (!reviews.length) return null;
   return (
     <section className={`${wrap} py-24`}>
-      <h2 className={h2}>From early testers</h2>
+      <h2 className={h2}>From our customers</h2>
       <div className="mt-12 grid gap-10 md:grid-cols-3">
-        {reviews.map(([quote, who, part, link]) => (
-          <figure key={who}>
-            <blockquote className="font-display text-2xl leading-snug">“{quote}”</blockquote>
-            <figcaption className="mt-4 text-sm text-muted">{who}</figcaption>
-            <a href={`#spec-${part}`} className="mt-3 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline">
-              {link} →
-            </a>
+        {reviews.map((r) => (
+          <figure key={r.order_id}>
+            <p aria-label={`${r.rating} out of 5 stars`} className="text-accent">
+              {"★".repeat(r.rating)}
+              <span className="text-muted">{"★".repeat(5 - r.rating)}</span>
+            </p>
+            <blockquote className="mt-2 font-display text-2xl leading-snug">“{r.body}”</blockquote>
+            <figcaption className="mt-4 text-sm text-muted">{r.name.split(" ")[0]}, verified buyer</figcaption>
           </figure>
         ))}
       </div>
@@ -137,7 +138,7 @@ const faqs: [string, ReactNode][] = [
       <Link href="/shipping" className="underline">
         shipping policy
       </Link>
-      , and every order email links to live tracking.
+      , and your shipping email has the courier&apos;s tracking link. You can also follow every order under My orders.
     </>,
   ],
 ];

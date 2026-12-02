@@ -1,4 +1,4 @@
-// Shopify is the source of truth for names, prices, variants and stock (see lib/shopify.ts).
+// The database is the source of truth for names, prices, variants and stock (see lib/catalog.ts).
 // This file keeps only what the site needs on top: swatch colours, specs, the blurb and the bottle sizes for 3D.
 // No imports, so `node --test` can load it directly.
 
@@ -19,7 +19,7 @@ export type Product = {
 
 type SiteData = Pick<Product, "kind" | "blurb" | "specs"> & { hex: Record<string, string> };
 
-// Keyed by Shopify handle, in shop order. Bottle colour names must match the colorway ids (lib/colorways.ts).
+// Keyed by product handle, in shop order. Bottle colour names must match the colorway ids (lib/colorways.ts).
 const SITE: Record<string, SiteData> = {
   sipiq: {
     kind: "bottle",
@@ -68,29 +68,25 @@ export const bottleSizes = [
   { label: "1 L", ml: 1000 },
 ] as const;
 
-/** The fields lib/shopify.ts asks the Storefront API for. */
-export type ShopifyProduct = {
+/** A product as lib/catalog.ts reads it from the database: active variants only, in their sort order. */
+export type ProductRow = {
   handle: string;
   title: string;
   description: string;
-  availableForSale: boolean;
-  variants: {
-    nodes: { id: string; availableForSale: boolean; price: { amount: string }; selectedOptions: { name: string; value: string }[] }[];
-  };
+  variants: { id: string; color: string; size: string | null; price: number; stock: number }[];
 };
 
-const option = (opts: { name: string; value: string }[], name: string) => opts.find((o) => o.name.toLowerCase() === name)?.value;
 const unique = <T,>(xs: T[]) => [...new Set(xs)];
 
-/** Shopify product + site data → the Product the pages render. Colours and sizes keep Shopify's variant order. */
-export function toProduct(n: ShopifyProduct): Product {
+/** Database product + site data → the Product the pages render. Colours and sizes keep the variant order. */
+export function toProduct(n: ProductRow): Product {
   const site = SITE[n.handle] ?? { kind: "accessory", blurb: n.description, specs: [], hex: {} };
-  const variants: Variant[] = n.variants.nodes.map((v) => ({
+  const variants: Variant[] = n.variants.map((v) => ({
     id: v.id,
-    color: option(v.selectedOptions, "color") ?? "Default",
-    size: option(v.selectedOptions, "size"),
-    price: Number(v.price.amount),
-    available: v.availableForSale,
+    color: v.color,
+    size: v.size ?? undefined,
+    price: v.price,
+    available: v.stock > 0,
   }));
   const cheapest = (vs: Variant[]) => Math.min(...vs.map((v) => v.price));
   const sizeLabels = unique(variants.flatMap((v) => (v.size ? [v.size] : [])));
@@ -111,16 +107,19 @@ export function toProduct(n: ShopifyProduct): Product {
       : undefined,
     specs: site.specs,
     variants,
-    available: n.availableForSale,
+    available: variants.some((v) => v.available),
   };
 }
 
 export const findVariant = (p: Product, color: string, size?: string) =>
   p.variants.find((v) => v.color === color && (size === undefined || v.size === size));
 
-/** Known products first in shop order, then anything else added in Shopify. */
+/** Known products first in shop order, then anything else added later. */
 export const byShopOrder = (a: Product, b: Product) =>
   (SHOP_ORDER.indexOf(a.slug) + 1 || 99) - (SHOP_ORDER.indexOf(b.slug) + 1 || 99);
+
+/** "Glacier · 750 ml"; single-option products just show their colour. */
+export const variantLabel = (color: string, size?: string | null) => [color, size].filter(Boolean).join(" · ");
 
 export const formatPrice = (inr: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(inr);

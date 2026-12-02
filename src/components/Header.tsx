@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { brand } from "@/lib/brand";
 import { logOut } from "@/app/login/actions";
+import { isAdmin } from "@/lib/auth/admin";
 import { currentUser } from "@/lib/auth/server";
-import { getCart } from "@/lib/shopify";
+import { getCart } from "@/lib/catalog";
 
 // Reads the cart cookie, so it streams in after the prerendered shell.
 async function CartCount() {
-  return <>({(await getCart())?.totalQuantity ?? 0})</>;
+  return <>({(await getCart()).count})</>;
 }
 
 // Log in, or the visitor's orders and a log-out button once signed in.
@@ -16,6 +17,7 @@ async function Account() {
   if (!user) return <Link href="/login">Log in</Link>;
   return (
     <>
+      {isAdmin(user) && <Link href="/admin">Admin</Link>}
       <Link href="/orders">My orders</Link>
       <form action={logOut}>
         <button className="text-muted hover:text-fg">Log out</button>

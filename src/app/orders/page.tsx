@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { currentUser } from "@/lib/auth/server";
 import { listOrders } from "@/lib/db";
+import { STATUS_LABEL } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 
 export const metadata: Metadata = { title: "My orders" };
@@ -34,7 +35,10 @@ async function Orders() {
                 {shortDate(o.created_at)} · {o.items.reduce((n, i) => n + i.quantity, 0)} item(s)
               </p>
             </div>
-            <span className="rounded-full bg-accent/15 px-3 py-1 text-sm text-accent">Shipped · arrives by {shortDate(o.arrives_by)}</span>
+            <span className={`rounded-full px-3 py-1 text-sm ${o.status === "cancelled" ? "bg-red-600/10 text-red-600" : "bg-accent/15 text-accent"}`}>
+              {o.status === "awaiting_payment" ? "Pay now" : STATUS_LABEL[o.status]}
+              {o.status === "shipped" && o.arrives_by && ` · arrives by ${shortDate(o.arrives_by)}`}
+            </span>
             <span className="font-semibold">{formatPrice(o.total)}</span>
           </Link>
         </li>

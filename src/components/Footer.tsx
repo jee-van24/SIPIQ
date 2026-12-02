@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand } from "@/lib/brand";
+import { SignupForm } from "./SignupForm";
 
 export function Footer() {
   return (
@@ -9,9 +10,10 @@ export function Footer() {
           <p className="font-display text-2xl font-extrabold tracking-tight text-fg">{brand.name}</p>
           <p className="mt-1">{brand.motto}</p>
         </div>
+        <SignupForm />
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-3">
           <Link href="/shop">Shop</Link>
-          <a href={`mailto:${brand.email}`}>Contact &amp; grievances</a>
+          <Link href="/contact">Contact &amp; grievances</Link>
           <Link href="/shipping">Shipping</Link>
           <Link href="/refunds">30-day returns</Link>
           <Link href="/privacy">Privacy</Link>

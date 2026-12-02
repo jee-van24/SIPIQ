@@ -1,38 +1,38 @@
 "use server";
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
-import { CART_COOKIE, cartApi, getCart } from "@/lib/shopify";
+import { CART_COOKIE, isQty, isVariantId, parseCart, withAdded, withQty, type CartEntry } from "@/lib/cart";
+import { sql } from "@/lib/db";
 
-// The browser only ever sends ids and quantities. Prices, stock and totals all come from Shopify.
-const isVariant = (id: unknown): id is string => typeof id === "string" && /^gid:\/\/shopify\/ProductVariant\/\d+$/.test(id);
-const isLine = (id: unknown): id is string => typeof id === "string" && id.startsWith("gid://shopify/CartLine/") && id.length < 300;
-const isQty = (n: unknown, min: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= 10;
+// The browser only ever sends variant ids and quantities. Prices, stock and totals all come from the database.
 
-type Result = { error?: string };
-const failed = (r: { userErrors: { message: string }[] }): Result => (r.userErrors.length ? { error: r.userErrors[0].message } : {});
-
-export async function addToCart(variantId: string, quantity: number): Promise<Result> {
-  if (!isVariant(variantId) || !isQty(quantity, 1)) return { error: "Something went wrong. Please refresh and try again." };
-  const lines = [{ merchandiseId: variantId, quantity }];
-  const existing = await getCart(); // null if there's none, or it was checked out or expired
-  const res = existing ? await cartApi.add(existing.id, lines) : await cartApi.create(lines);
-  if (res.cart && !existing) {
-    (await cookies()).set(CART_COOKIE, res.cart.id, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30,
-      path: "/",
-    });
-  }
+async function saveCart(cart: CartEntry[]) {
+  (await cookies()).set(CART_COOKIE, JSON.stringify(cart), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 30,
+    path: "/",
+  });
   refresh(); // header count and cart page update in the same round trip
-  return failed(res);
+}
+const readCart = async () => parseCart((await cookies()).get(CART_COOKIE)?.value);
+
+export async function addToCart(variantId: string, quantity: number): Promise<{ error?: string }> {
+  if (!isVariantId(variantId) || !isQty(quantity, 1)) return { error: "Something went wrong. Please refresh and try again." };
+  const [v] = (await sql`
+    SELECT v.stock FROM variants v JOIN products p ON p.handle = v.product
+    WHERE v.id = ${variantId} AND v.active AND p.active`) as { stock: number }[];
+  if (!v) return { error: "This item is no longer available." };
+  const cart = await readCart();
+  const inCart = cart.find(([id]) => id === variantId)?.[1] ?? 0;
+  if (inCart + quantity > v.stock) return { error: v.stock - inCart > 0 ? `Only ${v.stock - inCart} more left in stock.` : "Sold out." };
+  await saveCart(withAdded(cart, variantId, quantity));
+  return {};
 }
 
-/** Bound in the cart page's forms: setLineQty.bind(null, lineId, qty). 0 removes the line. */
-export async function setLineQty(lineId: string, quantity: number): Promise<void> {
-  const cart = await getCart();
-  if (!cart || !isLine(lineId) || !isQty(quantity, 0)) return;
-  await (quantity === 0 ? cartApi.remove(cart.id, [lineId]) : cartApi.update(cart.id, [{ id: lineId, quantity }]));
-  refresh();
+/** Bound in the cart page's forms: setLineQty.bind(null, variantId, qty). 0 removes the line. */
+export async function setLineQty(variantId: string, quantity: number): Promise<void> {
+  if (!isVariantId(variantId) || !isQty(quantity, 0)) return;
+  await saveCart(withQty(await readCart(), variantId, quantity));
 }

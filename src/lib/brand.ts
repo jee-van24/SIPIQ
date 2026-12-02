@@ -5,5 +5,5 @@ export const brand = {
   motto: "Every sip, accounted for.",
   bottleLine: "Hydration with an IQ", // small line printed under the logo on the bottle
   tagline: "The insulated smart bottle that knows how much you drink.",
-  email: "hello@example.com", // placeholder: also shown as the grievance contact, so use a real, monitored address before launch
+  email: "jeevanv.professional@gmail.com", // public contact and grievance address (same as in the shipping and refund policies)
 };

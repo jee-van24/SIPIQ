@@ -1,27 +1,20 @@
 "use server";
 import { randomInt } from "node:crypto";
+import { refresh, updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { currentUser } from "@/lib/auth/server";
-import { createOrder, type Order } from "@/lib/db";
-import { notifyCustomer, notifyOwner } from "@/lib/notify";
+import { CART_COOKIE } from "@/lib/cart";
+import { getCart } from "@/lib/catalog";
+import { createOrder, lowStock, setUpiRef, type Order } from "@/lib/db";
+import { alertOwner, notifyOrderPlaced, SITE_URL } from "@/lib/notify";
 import { discountFor } from "@/lib/offer";
-import { CART_COOKIE, getCart } from "@/lib/shopify";
+import { isUtr, type Payment } from "@/lib/orders";
+import { formatPrice, variantLabel } from "@/lib/products";
 
 export type CheckoutState = { error?: string };
 
-/** Delivery date `days` business days from now, as YYYY-MM-DD (India time; skips Sundays). */
-function businessDaysFromNow(days: number) {
-  const d = new Date(Date.now() + 5.5 * 3600_000);
-  while (days > 0) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    if (d.getUTCDay() !== 0) days--;
-  }
-  return d.toISOString().slice(0, 10);
-}
-
-// Demo checkout: no payment is taken. The order is saved, marked shipped, and you (the owner) get an email and WhatsApp alert.
 export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<CheckoutState> {
   const user = await currentUser();
   if (!user) redirect("/login?next=/checkout");
@@ -29,40 +22,64 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   const field = (k: string) => String(form.get(k) ?? "").trim();
   const name = field("name"), email = field("email"), address = field("address"), pin = field("pin");
   const phone = field("phone").replace(/[\s-]/g, "").replace(/^(\+91|0)/, "");
+  const payment = field("payment") as Payment;
   if (!name || name.length > 100) return { error: "Please enter your name." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Please enter a valid email." };
   if (!/^[6-9]\d{9}$/.test(phone)) return { error: "Please enter a 10-digit Indian mobile number." };
   if (address.length < 5 || address.length > 300) return { error: "Please enter your delivery address." };
   if (!/^\d{6}$/.test(pin)) return { error: "Please enter a 6-digit PIN code." };
+  if (payment !== "upi" && payment !== "cod") return { error: "Please choose how you'll pay." };
+  if (payment === "upi" && !process.env.UPI_ID) return { error: "UPI payments are unavailable right now. Please choose cash on delivery." };
 
-  const cart = await getCart(); // prices come from Shopify, never from the form
-  if (!cart?.totalQuantity) return { error: "Your cart is empty." };
-  const subtotal = Math.round(Number(cart.cost.subtotalAmount.amount));
-  const discount = discountFor(subtotal);
+  const cart = await getCart(); // prices and stock come from the database, never from the form
+  if (!cart.count) return { error: "Your cart is empty." };
+  const short = cart.lines.find((l) => l.quantity > l.stock);
+  if (short) return { error: short.stock ? `Only ${short.stock} × ${short.title} left. Please update your cart.` : `${short.title} just sold out. Please remove it from your cart.` };
+  const discount = discountFor(cart.subtotal);
 
-  const order: Omit<Order, "status" | "created_at"> = {
-    id: `SIPIQ-${randomInt(100000, 999999)}`,
-    name,
-    email,
-    phone: `+91${phone}`,
-    address,
-    pin,
-    items: cart.lines.nodes.map((l) => ({
-      title: l.merchandise.product.title,
-      variant: l.merchandise.title === "Default Title" ? "" : l.merchandise.title.replace(" / ", " · "),
-      quantity: l.quantity,
-      total: Math.round(Number(l.cost.totalAmount.amount)),
-    })),
-    subtotal,
-    discount,
-    total: subtotal - discount,
-    arrives_by: businessDaysFromNow(5),
-  };
-  await createOrder(user.id, order);
+  let order: Order;
+  try {
+    order = await createOrder(user.id, {
+      id: `SIPIQ-${randomInt(100000, 999999)}`,
+      name,
+      email,
+      phone: `+91${phone}`,
+      address,
+      pin,
+      items: cart.lines.map((l) => ({ id: l.id, title: l.title, variant: l.variant, quantity: l.quantity, total: l.total })),
+      subtotal: cart.subtotal,
+      discount,
+      total: cart.subtotal - discount,
+      payment,
+    });
+  } catch (e) {
+    // Check violation: someone bought the last one between loading the cart and placing the order.
+    if ((e as { code?: string }).code === "23514") return { error: "Something in your cart just sold out. Please check your cart and try again." };
+    throw e;
+  }
+
+  updateTag("products"); // stock changed
   // Alerts go out after the response, so the customer reaches the thank-you page straight away.
-  const saved = { ...order, status: "shipped", created_at: new Date().toISOString() };
-  after(() => Promise.all([notifyOwner(saved), notifyCustomer(saved)]));
+  after(async () => {
+    await notifyOrderPlaced(order);
+    const low = await lowStock(cart.lines.map((l) => l.id));
+    if (low.length)
+      await alertOwner("⚠️ Low stock", `${low.map((v) => `${v.title} (${variantLabel(v.color, v.size)}): ${v.stock} left`).join("\n")}\n\n${SITE_URL}/admin/products`);
+  });
 
-  (await cookies()).delete(CART_COOKIE); // the next add-to-cart starts a fresh cart
+  (await cookies()).delete(CART_COOKIE);
   redirect(`/checkout/thanks/${order.id}`);
+}
+
+/** The customer tells us their UPI reference so we can match the payment. */
+export async function submitUtr(orderId: string, _prev: CheckoutState, form: FormData): Promise<CheckoutState> {
+  const user = await currentUser();
+  if (!user) redirect(`/login?next=/checkout/thanks/${orderId}`);
+  const utr = String(form.get("utr") ?? "").replace(/\s/g, "");
+  if (!isUtr(utr)) return { error: "The UPI reference is the 12-digit number in your UPI app's payment details." };
+  const order = await setUpiRef(user.id, orderId, utr);
+  if (!order) return { error: "This order isn't waiting for payment any more." };
+  after(() => alertOwner(`💸 Payment reported for ${order.id} · ${formatPrice(order.total)}`, `UPI ref ${utr}. Check your bank app, then confirm:\n${SITE_URL}/admin/orders/${order.id}`));
+  refresh();
+  return {};
 }

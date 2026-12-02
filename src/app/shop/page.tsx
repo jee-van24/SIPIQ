@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductVisual } from "@/components/ProductVisual";
 import { formatPrice } from "@/lib/products";
-import { getProducts } from "@/lib/shopify";
+import { getProducts } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Shop",

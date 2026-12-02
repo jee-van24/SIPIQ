@@ -90,7 +90,7 @@ summary {
   cursor: pointer;
 }
 
-/* Policy text comes from Shopify as plain HTML: give its headings, lists and links some structure. */
+/* Policy text is plain HTML (src/content/policies.ts): give its headings, lists and links some structure. */
 .policy :is(h1, h2, h3) {
   margin-top: 2rem;
   font-weight: 600;

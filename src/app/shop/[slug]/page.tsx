@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductForm } from "./ProductForm";
-import { getProduct, getProducts } from "@/lib/shopify";
+import { getProduct, getProducts } from "@/lib/catalog";
 
 export async function generateStaticParams() {
   const handles = (await getProducts()).map((p) => ({ slug: p.slug }));

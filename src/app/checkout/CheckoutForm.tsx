@@ -4,7 +4,7 @@ import { placeOrder } from "./actions";
 
 const input = "mt-1 w-full rounded-md border border-border bg-bg px-3 py-2";
 
-export function CheckoutForm({ total, name, email }: { total: string; name: string; email: string }) {
+export function CheckoutForm({ total, name, email, upi }: { total: string; name: string; email: string; upi: boolean }) {
   const [state, action, pending] = useActionState(placeOrder, {});
   return (
     <form action={action} className="space-y-4">
@@ -31,13 +31,33 @@ export function CheckoutForm({ total, name, email }: { total: string; name: stri
         PIN code
         <input name="pin" required inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="postal-code" className={input} />
       </label>
+      <fieldset>
+        <legend className="text-sm">Payment</legend>
+        <div className="mt-1 grid gap-2">
+          {upi && (
+            <label className="flex gap-3 rounded-md border border-border p-3 has-[:checked]:border-accent">
+              <input type="radio" name="payment" value="upi" defaultChecked required />
+              <span>
+                <span className="font-medium">UPI</span>
+                <span className="block text-sm text-muted">GPay, PhonePe, Paytm or any UPI app. You&apos;ll get a QR code and link on the next page.</span>
+              </span>
+            </label>
+          )}
+          <label className="flex gap-3 rounded-md border border-border p-3 has-[:checked]:border-accent">
+            <input type="radio" name="payment" value="cod" defaultChecked={!upi} required />
+            <span>
+              <span className="font-medium">Cash on delivery</span>
+              <span className="block text-sm text-muted">Pay in cash or UPI when it arrives.</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
       <p aria-live="polite" className="min-h-5 text-sm text-red-600">
         {state.error}
       </p>
       <button disabled={pending} className="w-full rounded-full bg-accent px-6 py-3 font-medium text-accent-fg disabled:opacity-50">
-        {pending ? "Placing order…" : `Confirm order · ${total}`}
+        {pending ? "Placing order…" : `Place order · ${total}`}
       </button>
-      <p className="text-center text-sm text-muted">Demo store: no payment is taken and nothing will be shipped.</p>
     </form>
   );
 }

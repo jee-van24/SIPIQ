@@ -1,51 +1,86 @@
 import "server-only";
+import nodemailer, { type Transporter } from "nodemailer";
+import { brand } from "./brand";
 import type { Order } from "./db";
+import { formatPrice } from "./products";
 
-// Order notifications over plain REST (no SDKs). Each channel switches on when its env vars are set in Vercel,
-// and a failure is only logged: it never affects the order.
+// Free channels only: Gmail SMTP (500 emails/day) for email, a Telegram bot for owner alerts.
+// Each channel switches on when its env vars are set, and a failure is only logged: it never affects an order.
 
-const summary = (o: Order) => {
-  const items = o.items.map((i) => `${i.quantity} × ${i.title}${i.variant ? ` (${i.variant})` : ""}`).join("\n");
-  return `${items}\nTotal: ₹${o.total}${o.discount ? ` (₹${o.discount} launch offer)` : ""}`;
-};
+export const SITE_URL = process.env.SITE_URL ?? "https://sipiq.vercel.app";
 
-async function email(to: string, subject: string, text: string, from = "SIPIQ <onboarding@resend.dev>") {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject, text }),
-  });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
+let mailer: Transporter | undefined;
+async function email(to: string, subject: string, text: string) {
+  const { GMAIL_USER: user, GMAIL_APP_PASSWORD: pass } = process.env;
+  if (!user || !pass) return console.warn(`[notify] email off (no GMAIL_USER/GMAIL_APP_PASSWORD): ${subject}`);
+  mailer ??= nodemailer.createTransport({ service: "gmail", auth: { user, pass } });
+  await mailer.sendMail({ from: `${brand.name} <${user}>`, to, subject, text });
 }
 
-async function whatsapp(to: string, body: string) {
-  const sid = process.env.TWILIO_ACCOUNT_SID!;
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+async function telegram(text: string) {
+  const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chat_id } = process.env;
+  if (!token || !chat_id) return console.warn("[notify] Telegram off (no TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID)");
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
-    headers: { Authorization: `Basic ${Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString("base64")}` },
-    // Twilio's shared WhatsApp sandbox number unless you set your own sender.
-    body: new URLSearchParams({ From: `whatsapp:${process.env.TWILIO_WHATSAPP_FROM ?? "+14155238886"}`, To: `whatsapp:${to}`, Body: body }),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id, text: text.slice(0, 4000), link_preview_options: { is_disabled: true } }),
   });
-  if (!res.ok) throw new Error(`Twilio ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new Error(`Telegram ${res.status}: ${await res.text()}`);
 }
 
-/** Tells the store owner a new order was booked: email (OWNER_EMAIL) and WhatsApp (OWNER_WHATSAPP). */
-export async function notifyOwner(o: Order) {
-  const text = `New SIPIQ order ${o.id} (demo, no payment taken)\n\n${summary(o)}\n\nCustomer: ${o.name}, ${o.email}, ${o.phone}\nShip to: ${o.address}, ${o.pin}\nArrives by: ${o.arrives_by}`;
-  const jobs: Promise<void>[] = [];
-  if (process.env.RESEND_API_KEY && process.env.OWNER_EMAIL) jobs.push(email(process.env.OWNER_EMAIL, `New order ${o.id} · ₹${o.total}`, text));
-  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.OWNER_WHATSAPP) jobs.push(whatsapp(process.env.OWNER_WHATSAPP, text));
-  if (!jobs.length) console.warn(`[notify] no owner alert channel configured for ${o.id}`);
+async function settle(jobs: Promise<unknown>[]) {
   for (const r of await Promise.allSettled(jobs)) if (r.status === "rejected") console.error("[notify]", r.reason);
 }
 
-/** Customer "shipped" email. Needs your own verified sending domain in Resend (RESEND_FROM), so it's off until then. */
-export async function notifyCustomer(o: Order) {
-  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM) return;
-  await email(
-    o.email,
-    `Your SIPIQ order ${o.id} has shipped`,
-    `Hi ${o.name},\n\nThanks for your order! It has shipped and should arrive by ${o.arrives_by} (3–5 business days).\n\n${summary(o)}\n\nTeam SIPIQ`,
-    process.env.RESEND_FROM,
-  ).catch((e) => console.error("[notify]", e));
+/** Telegram + email copy to the owner. */
+export function alertOwner(subject: string, body: string) {
+  const owner = process.env.OWNER_EMAIL;
+  return settle([telegram(`${subject}\n\n${body}`), ...(owner ? [email(owner, subject, body)] : [])]);
+}
+
+const items = (o: Order) =>
+  [
+    ...o.items.map((i) => `${i.quantity} × ${i.title}${i.variant ? ` (${i.variant})` : ""}`),
+    `Total: ${formatPrice(o.total)}${o.discount ? ` (after ${formatPrice(o.discount)} launch offer)` : ""}`,
+  ].join("\n");
+const longDate = (d: string | Date) => new Date(d).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
+
+/** One short line per status: used for emails' first line and the admin's prefilled WhatsApp messages. */
+export function statusLine(o: Order) {
+  switch (o.status) {
+    case "awaiting_payment":
+      return `We've received your ${brand.name} order ${o.id}. Please pay ${formatPrice(o.total)} by UPI here: ${SITE_URL}/checkout/thanks/${o.id}`;
+    case "confirmed":
+      return o.payment === "cod"
+        ? `Your ${brand.name} order ${o.id} is confirmed. Please keep ${formatPrice(o.total)} ready to pay on delivery.`
+        : `We've received your payment of ${formatPrice(o.total)}. Your ${brand.name} order ${o.id} is confirmed.`;
+    case "packed":
+      return `Your ${brand.name} order ${o.id} is packed and will ship soon.`;
+    case "shipped":
+      return `Your ${brand.name} order ${o.id} has shipped${o.courier ? ` with ${o.courier}` : ""}${o.arrives_by ? ` and should arrive by ${longDate(o.arrives_by)}` : ""}.${o.tracking_url ? ` Track it: ${o.tracking_url}` : ""}`;
+    case "delivered":
+      return `Your ${brand.name} order ${o.id} has been delivered. Enjoy! We'd love a review: ${SITE_URL}/orders`;
+    case "cancelled":
+      return `Your ${brand.name} order ${o.id} has been cancelled.${o.payment === "upi" && o.upi_ref ? " Your payment will be refunded to the same UPI account." : ""}`;
+  }
+}
+
+/** Emails the customer about the order's current status (nothing for "packed"). */
+export function notifyCustomer(o: Order) {
+  if (o.status === "packed") return Promise.resolve();
+  const subject = `Order ${o.id}: ${{ awaiting_payment: "please complete your payment", confirmed: "confirmed", shipped: "shipped", delivered: "delivered", cancelled: "cancelled" }[o.status]}`;
+  const body = `Hi ${o.name.split(" ")[0]},\n\n${statusLine(o)}\n\n${items(o)}\n\nTrack your orders: ${SITE_URL}/orders\nQuestions? Reply to this email or write to us at ${SITE_URL}/contact\n\nTeam ${brand.name}`;
+  return settle([email(o.email, subject, body)]);
+}
+
+/** New order: alert the owner and email the customer. */
+export function notifyOrderPlaced(o: Order) {
+  const pay = o.payment === "cod" ? "Cash on delivery" : "UPI: waiting for the customer to pay";
+  return Promise.all([
+    alertOwner(
+      `🛒 New order ${o.id} · ${formatPrice(o.total)}`,
+      `${pay}\n\n${items(o)}\n\n${o.name}, ${o.phone}, ${o.email}\n${o.address}, ${o.pin}\n\n${SITE_URL}/admin/orders/${o.id}`,
+    ),
+    notifyCustomer(o),
+  ]);
 }
