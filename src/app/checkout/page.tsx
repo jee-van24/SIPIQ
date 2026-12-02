@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CheckoutForm } from "./CheckoutForm";
+import { currentUser } from "@/lib/auth/server";
+import { OFFER, discountFor } from "@/lib/offer";
 import { formatPrice } from "@/lib/products";
 import { getCart } from "@/lib/shopify";
 
 export const metadata: Metadata = { title: "Checkout" };
 
 async function Checkout() {
+  const user = await currentUser();
+  if (!user) redirect("/login?next=/checkout");
   const cart = await getCart();
   const lines = cart?.lines.nodes ?? [];
   if (!cart || !lines.length)
@@ -19,7 +24,9 @@ async function Checkout() {
         </Link>
       </p>
     );
-  const total = formatPrice(Number(cart.cost.subtotalAmount.amount));
+  const subtotal = Math.round(Number(cart.cost.subtotalAmount.amount));
+  const discount = discountFor(subtotal);
+  const total = formatPrice(subtotal - discount);
   return (
     <div className="mt-10 grid gap-12 md:grid-cols-2">
       <section aria-label="Order summary">
@@ -36,7 +43,15 @@ async function Checkout() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex justify-between">
+        {discount > 0 && (
+          <div className="mt-4 flex justify-between text-accent">
+            <span>
+              {OFFER.label} ({OFFER.percent}% off)
+            </span>
+            <span>−{formatPrice(discount)}</span>
+          </div>
+        )}
+        <div className="mt-2 flex justify-between">
           <span className="text-muted">Shipping</span>
           <span>Free</span>
         </div>
@@ -45,7 +60,7 @@ async function Checkout() {
           <span>{total}</span>
         </div>
       </section>
-      <CheckoutForm total={total} />
+      <CheckoutForm total={total} name={user.name ?? ""} email={user.email ?? ""} />
     </div>
   );
 }

@@ -56,7 +56,7 @@ export async function CartView() {
         <span>Subtotal</span>
         <span className="font-semibold">{formatPrice(Number(cart.cost.subtotalAmount.amount))}</span>
       </div>
-      <p className="mt-1 text-sm text-muted">Prices include GST. Free shipping across India.</p>
+      <p className="mt-1 text-sm text-muted">Prices include GST. Free shipping across India. Launch offer applied at checkout.</p>
       <Link href="/checkout" className="mt-8 block w-full rounded-full bg-accent px-6 py-3 text-center font-medium text-accent-fg">
         Checkout
       </Link>

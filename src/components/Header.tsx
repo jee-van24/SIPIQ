@@ -1,11 +1,27 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { brand } from "@/lib/brand";
+import { logOut } from "@/app/login/actions";
+import { currentUser } from "@/lib/auth/server";
 import { getCart } from "@/lib/shopify";
 
 // Reads the cart cookie, so it streams in after the prerendered shell.
 async function CartCount() {
   return <>({(await getCart())?.totalQuantity ?? 0})</>;
+}
+
+// Log in, or the visitor's orders and a log-out button once signed in.
+async function Account() {
+  const user = await currentUser();
+  if (!user) return <Link href="/login">Log in</Link>;
+  return (
+    <>
+      <Link href="/orders">My orders</Link>
+      <form action={logOut}>
+        <button className="text-muted hover:text-fg">Log out</button>
+      </form>
+    </>
+  );
 }
 
 export function Header() {
@@ -24,6 +40,9 @@ export function Header() {
             Your day
           </Link>
           <Link href="/shop">Shop</Link>
+          <Suspense fallback={<Link href="/login">Log in</Link>}>
+            <Account />
+          </Suspense>
           <Link href="/cart" className="rounded-full bg-fg px-4 py-2 text-bg">
             Cart{" "}
             <Suspense fallback="(0)">
