@@ -5,13 +5,13 @@ import { Suspense } from "react";
 import { CheckoutForm } from "./CheckoutForm";
 import { Page } from "@/components/Page";
 import { currentUser } from "@/lib/auth/server";
-import { OFFER, discountFor } from "@/lib/offer";
+import { discountLines, normalizeCode } from "@/lib/offer";
 import { formatPrice } from "@/lib/products";
 import { getCart } from "@/lib/catalog";
 
 export const metadata: Metadata = { title: "Checkout" };
 
-async function Checkout() {
+async function Checkout({ searchParams }: { searchParams: PageProps<"/checkout">["searchParams"] }) {
   const user = await currentUser();
   if (!user) redirect("/login?next=/checkout");
   const { lines, subtotal } = await getCart();
@@ -24,11 +24,14 @@ async function Checkout() {
         </Link>
       </div>
     );
-  const discount = discountFor(subtotal);
+  const tried = (await searchParams).code;
+  const code = normalizeCode(typeof tried === "string" ? tried : "");
+  const discounts = discountLines(subtotal, code);
+  const discount = discounts.reduce((sum, d) => sum + d.amount, 0);
   const total = formatPrice(subtotal - discount);
   return (
     <div className="mt-12 grid items-start gap-8 md:grid-cols-[1.3fr_1fr]">
-      <CheckoutForm total={total} name={user.name ?? ""} email={user.email ?? ""} upi={!!process.env.UPI_ID} />
+      <CheckoutForm total={total} name={user.name ?? ""} email={user.email ?? ""} upi={!!process.env.UPI_ID} code={code} codeInvalid={!!tried && !code} />
       <section aria-label="Order summary" className="rise card order-first p-6 md:sticky md:top-28 md:order-last" style={{ "--i": 2 } as React.CSSProperties}>
         <h2 className="font-display text-xl font-semibold">Your order</h2>
         <ul className="mt-3 divide-y divide-border">
@@ -44,14 +47,12 @@ async function Checkout() {
             </li>
           ))}
         </ul>
-        {discount > 0 && (
-          <div className="mt-4 flex justify-between text-accent">
-            <span>
-              {OFFER.label} ({OFFER.percent}% off)
-            </span>
-            <span>−{formatPrice(discount)}</span>
+        {discounts.map((d) => (
+          <div key={d.label} className="mt-2 flex justify-between text-accent first-of-type:mt-4">
+            <span>{d.label}</span>
+            <span>−{formatPrice(d.amount)}</span>
           </div>
-        )}
+        ))}
         <div className="mt-2 flex justify-between">
           <span className="text-muted">Shipping</span>
           <span>Free</span>
@@ -65,11 +66,11 @@ async function Checkout() {
   );
 }
 
-export default function CheckoutPage() {
+export default function CheckoutPage({ searchParams }: PageProps<"/checkout">) {
   return (
     <Page title="Checkout">
       <Suspense fallback={<p className="mt-12 text-muted">Loading your order…</p>}>
-        <Checkout />
+        <Checkout searchParams={searchParams} />
       </Suspense>
     </Page>
   );

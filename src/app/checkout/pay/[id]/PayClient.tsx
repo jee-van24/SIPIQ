@@ -60,7 +60,7 @@ export function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={() => navigator.clipboard.writeText(text).then(() => (setDone(true), setTimeout(() => setDone(false), 1500)))}
-      className="rounded-full border border-border px-3 py-1 text-xs font-medium transition-colors hover:bg-fg hover:text-bg"
+      className="btn-ghost px-3 py-1 text-xs hover:bg-fg hover:text-bg"
     >
       {done ? "Copied" : "Copy"}
     </button>

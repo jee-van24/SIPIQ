@@ -31,7 +31,7 @@ export async function Hero() {
             </p>
             <Link
               href="/shop/sipiq"
-              className="inline-block rounded-full bg-accent px-7 py-4 font-medium text-accent-fg"
+              className="btn px-7 py-4"
             >
               Buy {brand.product}
               {bottle && `, ${formatPrice(bottle.price)}`}
@@ -81,7 +81,7 @@ export async function WhySipiq() {
             ))}
           </ul>
           <div className="mt-8 text-center">
-            <Link href="/shop/sipiq" className="inline-block rounded-full bg-accent px-7 py-4 font-medium text-accent-fg">
+            <Link href="/shop/sipiq" className="btn px-7 py-4">
               Choose your size
             </Link>
           </div>
@@ -216,7 +216,7 @@ export function Cta() {
       <div className="rounded-card bg-accent px-8 py-20 text-center text-accent-fg">
         <h2 className={h2}>Drink more without thinking about it.</h2>
         <p className="mx-auto mt-4 max-w-md opacity-80">Free shipping across India and 30-day free returns on {brand.product}.</p>
-        <Link href="/shop" className="mt-10 inline-block rounded-full bg-accent-fg px-7 py-4 font-medium text-accent">
+        <Link href="/shop" className="btn mt-10 bg-accent-fg px-7 py-4 text-accent">
           Shop the bottle
         </Link>
       </div>

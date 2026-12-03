@@ -181,6 +181,47 @@ summary {
 .btn:disabled {
   opacity: 0.5;
 }
+/* A streak of light sweeps across a button on hover. */
+.btn,
+.btn-ghost {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn::after,
+.btn-ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
+  translate: -110% 0;
+}
+.btn-ghost::after {
+  background: linear-gradient(110deg, transparent 35%, color-mix(in oklab, var(--color-accent) 18%, transparent) 50%, transparent 65%);
+}
+.btn-ghost:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled):hover::after,
+  .btn-ghost:hover::after {
+    translate: 110% 0;
+    transition: translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* Text links grow an underline from the left on hover. */
+.link {
+  width: fit-content;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+  padding-bottom: 2px;
+  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
+}
+.link:hover,
+.link[aria-current="page"] {
+  background-size: 100% 1px;
+}
 }
 
 /* Page-to-page: the old page lifts away quickly, the new one settles in. The header and offer bar stay put. */

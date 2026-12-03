@@ -10,7 +10,7 @@ import { getCart } from "@/lib/catalog";
 import { createOrder, lowStock, saveFeedback, setUpiRef, type Order } from "@/lib/db";
 import { expireUnpaid } from "@/lib/expire";
 import { alertOwner, notifyOrderPlaced, SITE_URL } from "@/lib/notify";
-import { discountFor } from "@/lib/offer";
+import { discountFor, normalizeCode } from "@/lib/offer";
 import { isUtr, type Payment } from "@/lib/orders";
 import { formatPrice, variantLabel } from "@/lib/products";
 
@@ -38,7 +38,10 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   if (!cart.count) return { error: "Your cart is empty." };
   const short = cart.lines.find((l) => l.quantity > l.stock);
   if (short) return { error: short.stock ? `Only ${short.stock} × ${short.title} left. Please update your cart.` : `${short.title} just sold out. Please remove it from your cart.` };
-  const discount = discountFor(cart.subtotal);
+  const rawCode = field("code");
+  const code = normalizeCode(rawCode);
+  if (rawCode && !code) return { error: "That discount code isn't valid. Remove it to continue." };
+  const discount = discountFor(cart.subtotal, Date.now(), code);
 
   let order: Order;
   try {

@@ -1,5 +1,6 @@
 "use client";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useState, useTransition } from "react";
 import { placeOrder } from "./actions";
 import { PAY_MINUTES } from "@/lib/orders";
 
@@ -19,7 +20,50 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 const option = "flex cursor-pointer gap-4 rounded-2xl border border-border p-4 transition-all hover:border-fg/30 has-[:checked]:border-accent has-[:checked]:bg-accent/5 has-[:checked]:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-accent)_15%,transparent)]";
 
-export function CheckoutForm({ total, name, email, upi }: { total: string; name: string; email: string; upi: boolean }) {
+// Applying a code reloads the page's data with ?code=…, so the summary and total come from the server.
+function DiscountCode({ code, invalid }: { code: string; invalid: boolean }) {
+  const router = useRouter();
+  const [value, setValue] = useState(code);
+  const [pending, start] = useTransition();
+  const apply = (next: string) => start(() => router.replace(next ? `/checkout?code=${encodeURIComponent(next)}` : "/checkout", { scroll: false }));
+  return (
+    <div className="clear-both border-t border-border pt-4">
+      <label htmlFor="discount-code" className="block text-sm font-medium">
+        Discount code <span className="font-normal text-muted">(enter it to see if you can avail an offer)</span>
+      </label>
+      <div className="mt-1.5 flex gap-2">
+        <input
+          id="discount-code"
+          value={value}
+          onChange={(e) => setValue(e.target.value.toUpperCase())}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault(); // Enter here applies the code instead of placing the order
+            apply(value.trim());
+          }}
+          autoComplete="off"
+          maxLength={30}
+          className="field mt-0 flex-1 font-mono uppercase"
+        />
+        {code && code === value.trim() ? (
+          <button type="button" onClick={() => (setValue(""), apply(""))} disabled={pending} className="btn-ghost px-5">
+            Remove
+          </button>
+        ) : (
+          <button type="button" onClick={() => apply(value.trim())} disabled={pending || !value.trim()} className="btn-ghost px-5 disabled:opacity-50">
+            {pending ? "Checking…" : "Apply"}
+          </button>
+        )}
+      </div>
+      <input type="hidden" name="code" value={code} />
+      <p aria-live="polite" className={`mt-2 min-h-5 text-sm ${code ? "text-success" : "text-red-600"}`}>
+        {pending ? "" : code ? `${code} applied. Your new total is below.` : invalid ? "That code isn't valid. Check the spelling and try again." : ""}
+      </p>
+    </div>
+  );
+}
+
+export function CheckoutForm({ total, name, email, upi, code, codeInvalid }: { total: string; name: string; email: string; upi: boolean; code: string; codeInvalid: boolean }) {
   const [state, action, pending] = useActionState(placeOrder, {});
   return (
     <form action={action} className="space-y-6">
@@ -71,6 +115,7 @@ export function CheckoutForm({ total, name, email, upi }: { total: string; name:
             </span>
           </label>
         </div>
+        <DiscountCode code={code} invalid={codeInvalid} />
       </Step>
       <p aria-live="polite" className="min-h-5 text-sm text-red-600">
         {state.error}

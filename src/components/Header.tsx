@@ -14,15 +14,15 @@ async function CartCount() {
 // Log in, or the visitor's orders and a log-out button once signed in.
 async function Account() {
   const user = await currentUser();
-  if (!user) return <Link href="/login">Log in</Link>;
+  if (!user) return <Link href="/login" className="link">Log in</Link>;
   return (
     <>
-      {isAdmin(user) && <Link href="/admin">Admin</Link>}
-      <Link href="/orders" className="transition-colors hover:text-accent">
+      {isAdmin(user) && <Link href="/admin" className="link">Admin</Link>}
+      <Link href="/orders" className="link">
         My orders
       </Link>
       <form action={logOut}>
-        <button className="text-muted transition-colors hover:text-fg">Log out</button>
+        <button className="link text-muted hover:text-fg">Log out</button>
       </form>
     </>
   );
@@ -37,20 +37,20 @@ export function Header() {
         </Link>
         {/* Phones keep just Shop and Cart so the bar never wraps. */}
         <div className="flex items-center gap-4 text-sm whitespace-nowrap sm:gap-6">
-          <Link href="/#inside" className="hidden sm:inline">
+          <Link href="/#inside" className="link hidden sm:inline">
             Inside
           </Link>
-          <Link href="/#day" className="hidden sm:inline">
+          <Link href="/#day" className="link hidden sm:inline">
             Your day
           </Link>
-          <Link href="/#stores" className="hidden sm:inline">
+          <Link href="/#stores" className="link hidden sm:inline">
             Stores
           </Link>
-          <Link href="/shop">Shop</Link>
-          <Suspense fallback={<Link href="/login">Log in</Link>}>
+          <Link href="/shop" className="link">Shop</Link>
+          <Suspense fallback={<Link href="/login" className="link">Log in</Link>}>
             <Account />
           </Suspense>
-          <Link href="/cart" className="rounded-full bg-fg px-4 py-2 text-bg">
+          <Link href="/cart" className="btn bg-fg px-4 py-2 text-bg">
             Cart{" "}
             <Suspense fallback="(0)">
               <CartCount />

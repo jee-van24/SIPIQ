@@ -41,7 +41,7 @@ export function alertOwner(subject: string, body: string) {
 const items = (o: Order) =>
   [
     ...o.items.map((i) => `${i.quantity} × ${i.title}${i.variant ? ` (${i.variant})` : ""}`),
-    `Total: ${formatPrice(o.total)}${o.discount ? ` (after ${formatPrice(o.discount)} launch offer)` : ""}`,
+    `Total: ${formatPrice(o.total)}${o.discount ? ` (after ${formatPrice(o.discount)} off)` : ""}`,
   ].join("\n");
 const longDate = (d: string | Date) => new Date(d).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
