@@ -14,9 +14,9 @@ export default function Home() {
       <DaySection />
       <WhySipiq />
       <SpecsSection />
-      <Reviews />
       <Stores />
       <Faq />
+      <Reviews />
       <Cta />
     </PageTransition>
   );

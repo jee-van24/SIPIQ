@@ -91,28 +91,56 @@ export async function WhySipiq() {
   );
 }
 
-// Approved customer reviews (moderated in /admin/reviews). The section hides itself until there are some.
+// Approved customer reviews (moderated in /admin/reviews). Only delivered orders can be reviewed, so every one is from a real buyer.
 export async function Reviews() {
   "use cache";
   cacheLife("hours");
   cacheTag("reviews");
-  const reviews = (await listReviews(true)).slice(0, 6);
-  if (!reviews.length) return null;
+  const all = await listReviews(true);
+  const avg = all.length ? all.reduce((sum, r) => sum + r.rating, 0) / all.length : 0;
+  const stars = (n: number) => (
+    <span aria-label={`${n} out of 5 stars`} className="text-accent">
+      {"★".repeat(n)}
+      <span className="text-muted">{"★".repeat(5 - n)}</span>
+    </span>
+  );
   return (
-    <section className={`${wrap} py-24`}>
-      <h2 className={h2}>From our customers</h2>
-      <div className="mt-12 grid gap-10 md:grid-cols-3">
-        {reviews.map((r) => (
-          <figure key={r.order_id}>
-            <p aria-label={`${r.rating} out of 5 stars`} className="text-accent">
-              {"★".repeat(r.rating)}
-              <span className="text-muted">{"★".repeat(5 - r.rating)}</span>
-            </p>
-            <blockquote className="mt-2 font-display text-2xl leading-snug">“{r.body}”</blockquote>
-            <figcaption className="mt-4 text-sm text-muted">{r.name.split(" ")[0]}, verified buyer</figcaption>
-          </figure>
-        ))}
-      </div>
+    <section id="reviews" className={`${wrap} scroll-mt-20 py-24`}>
+      <h2 className={h2}>What customers say</h2>
+      {all.length ? (
+        <>
+          <p className="mt-4 flex flex-wrap items-baseline gap-3 text-lg text-muted">
+            <span className="font-display text-4xl font-bold text-fg">{avg.toFixed(1)}</span>
+            {stars(Math.round(avg))}
+            <span>
+              from {all.length} verified {all.length === 1 ? "buyer" : "buyers"}
+            </span>
+          </p>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {all.slice(0, 9).map((r, i) => (
+              <Reveal key={r.order_id} delay={(i % 3) * 140} className="h-full">
+                <figure className="card flex h-full flex-col p-7">
+                  {stars(r.rating)}
+                  {r.body && <blockquote className="mt-3 font-display text-xl leading-snug">“{r.body}”</blockquote>}
+                  <figcaption className="mt-auto pt-5 text-sm text-muted">
+                    <span className="font-medium text-fg">{r.name.split(" ")[0]}</span> · Verified buyer ·{" "}
+                    {new Date(r.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+                  </figcaption>
+                </figure>
+              </Reveal>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="card mt-12 p-8 md:p-10">
+          <p className="font-display text-2xl font-semibold">No reviews yet.</p>
+          <p className="mt-2 max-w-xl text-muted">
+            Only customers whose order has been delivered can leave a review, so every review here comes from a real buyer.
+            The first ones will show up here as soon as they arrive.
+          </p>
+        </div>
+      )}
+      <p className="mt-6 text-sm text-muted">Reviews come only from delivered orders. We don&apos;t edit them or pay for them.</p>
     </section>
   );
 }
