@@ -118,22 +118,37 @@ export async function Reviews() {
 }
 
 export function Stores() {
+  // Two identical runs (each long enough to fill a wide screen) slide left by one run's width, so the loop has no seam.
+  const run = (copy: number) => (
+    <ul aria-hidden={copy > 0} className="flex shrink-0 items-center">
+      {[...stores, ...stores].map((s, i) => (
+        <li key={i} className="flex items-center">
+          <span className="px-8 font-display text-6xl font-bold tracking-tight md:px-14 md:text-8xl">{s.city}</span>
+          <span className="ripple relative size-3 rounded-full bg-accent" />
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <section id="stores" className={`${wrap} scroll-mt-20 py-24`}>
-      <h2 className={h2}>Try it in person.</h2>
-      <p className="mt-4 max-w-xl text-lg text-muted">
-        Feel the weight, twist the lid and see every colourway side by side at a {brand.name} store.
-      </p>
-      <ul className="mt-14 grid gap-6 md:grid-cols-3">
+    <section id="stores" className="scroll-mt-20 py-24">
+      <div className={wrap}>
+        <h2 className={h2}>Our stores</h2>
+        <p className="mt-4 max-w-xl text-lg text-muted">
+          Feel the weight, twist the lid and see every colourway side by side at a {brand.name} store.
+        </p>
+      </div>
+      <div className="mt-14 overflow-hidden py-4 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+        <div className="marquee flex w-max">
+          {run(0)}
+          {run(1)}
+        </div>
+      </div>
+      <ul className={`${wrap} mt-14 grid gap-6 md:grid-cols-3`}>
         {stores.map((s, i) => (
           <li key={s.city}>
             <Reveal delay={i * 140}>
               <article className="card flex h-full flex-col p-7">
-                <p className="flex items-center gap-3 text-sm text-muted">
-                  <span className="ripple relative size-2.5 rounded-full bg-accent" aria-hidden />
-                  Store {String(i + 1).padStart(2, "0")}
-                </p>
-                <h3 className="mt-6 font-display text-4xl font-bold tracking-tight">{s.city}</h3>
+                <h3 className="font-display text-3xl font-bold tracking-tight">{s.city}</h3>
                 <p className="mt-2">{s.area}</p>
                 <p className="mt-1 text-sm text-muted">{s.hours}</p>
                 {s.maps && (
