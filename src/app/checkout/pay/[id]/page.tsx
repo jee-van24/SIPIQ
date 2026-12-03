@@ -20,8 +20,7 @@ const steps = ["Scan the code, or tap the button on your phone", "Pay the exact 
 function TimeUp({ order }: { order: Order }) {
   return (
     <div className="rise card mx-auto mt-12 max-w-xl p-8 text-center">
-      <p className="font-display text-6xl">⏳</p>
-      <h2 className="mt-4 font-display text-3xl font-bold">Time&apos;s up</h2>
+      <h2 className="font-display text-3xl font-bold">Time&apos;s up</h2>
       <p className="mt-3 text-muted">
         We didn&apos;t get a UPI reference within {PAY_MINUTES} minutes, so order {order.id} was cancelled and its items went back on the shelf.
       </p>

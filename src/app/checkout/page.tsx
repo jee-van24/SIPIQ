@@ -67,7 +67,7 @@ async function Checkout() {
 
 export default function CheckoutPage() {
   return (
-    <Page eyebrow="Secure checkout" title="Checkout">
+    <Page title="Checkout">
       <Suspense fallback={<p className="mt-12 text-muted">Loading your order…</p>}>
         <Checkout />
       </Suspense>

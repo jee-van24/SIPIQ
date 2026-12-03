@@ -6,9 +6,9 @@ import { Page } from "@/components/Page";
 export const metadata: Metadata = { title: "Log in" };
 
 const perks = [
-  ["📦", "Track every order", "From packed to your door, with live courier links."],
-  ["⚡", "Faster checkout", "Your name and email filled in next time."],
-  ["🎁", "Offers, applied for you", "Any running offer comes off at checkout."],
+  ["Track every order", "From packed to your door, with live courier links."],
+  ["Faster checkout", "Your name and email filled in next time."],
+  ["Offers, applied for you", "Any running offer comes off at checkout."],
 ];
 
 async function Form({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
@@ -26,13 +26,10 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         </div>
         <ul className="order-1 space-y-7 md:order-2 md:pt-4">
-          {perks.map(([icon, title, body], n) => (
-            <li key={title} className="rise flex gap-4" style={{ "--i": n + 2 } as React.CSSProperties}>
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface text-2xl">{icon}</span>
-              <span>
-                <span className="block font-display text-xl font-semibold">{title}</span>
-                <span className="text-muted">{body}</span>
-              </span>
+          {perks.map(([title, body], n) => (
+            <li key={title} className="rise border-l-2 border-accent pl-5" style={{ "--i": n + 2 } as React.CSSProperties}>
+              <span className="block font-display text-xl font-semibold">{title}</span>
+              <span className="text-muted">{body}</span>
             </li>
           ))}
         </ul>
