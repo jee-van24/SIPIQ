@@ -91,6 +91,35 @@ export async function WhySipiq() {
   );
 }
 
+// An endless right-to-left strip of review cards; the second run is a copy so the loop has no seam.
+function ReviewStrip({ reviews, stars }: { reviews: Awaited<ReturnType<typeof listReviews>>; stars: (n: number) => ReactNode }) {
+  const cards = Array.from({ length: Math.ceil(6 / reviews.length) }, () => reviews).flat(); // enough cards to fill a wide screen
+  const run = (copy: number) => (
+    <ul aria-hidden={copy > 0} className="flex shrink-0 gap-6 pr-6">
+      {cards.map((r, i) => (
+        <li key={i} className="w-80 shrink-0">
+          <figure className="card flex h-full flex-col p-7">
+            {stars(r.rating)}
+            {r.body && <blockquote className="mt-3 font-display text-lg leading-snug">“{r.body}”</blockquote>}
+            <figcaption className="mt-auto pt-5 text-sm text-muted">
+              <span className="font-medium text-fg">{r.name.split(" ")[0]}</span> · Verified buyer ·{" "}
+              {new Date(r.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="mt-12 overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+      <div className="marquee flex w-max items-stretch" style={{ animationDuration: `${cards.length * 7}s` }}>
+        {run(0)}
+        {run(1)}
+      </div>
+    </div>
+  );
+}
+
 // Approved customer reviews (moderated in /admin/reviews). Only delivered orders can be reviewed, so every one is from a real buyer.
 export async function Reviews() {
   "use cache";
@@ -105,42 +134,28 @@ export async function Reviews() {
     </span>
   );
   return (
-    <section id="reviews" className={`${wrap} scroll-mt-20 py-24`}>
-      <h2 className={h2}>What customers say</h2>
-      {all.length ? (
-        <>
+    <section id="reviews" className="scroll-mt-20 py-24">
+      <div className={wrap}>
+        <h2 className={h2}>What customers say</h2>
+        {all.length ? (
           <p className="mt-4 flex flex-wrap items-baseline gap-3 text-lg text-muted">
-            <span className="font-display text-4xl font-bold text-fg">{avg.toFixed(1)}</span>
+            <span className="font-display text-4xl font-bold text-fg">{all.length}</span>
+            <span>{all.length === 1 ? "customer has" : "customers have"} reviewed {brand.product}, averaging</span>
+            <span className="font-semibold text-fg">{avg.toFixed(1)}</span>
             {stars(Math.round(avg))}
-            <span>
-              from {all.length} verified {all.length === 1 ? "buyer" : "buyers"}
-            </span>
           </p>
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {all.slice(0, 9).map((r, i) => (
-              <Reveal key={r.order_id} delay={(i % 3) * 140} className="h-full">
-                <figure className="card flex h-full flex-col p-7">
-                  {stars(r.rating)}
-                  {r.body && <blockquote className="mt-3 font-display text-xl leading-snug">“{r.body}”</blockquote>}
-                  <figcaption className="mt-auto pt-5 text-sm text-muted">
-                    <span className="font-medium text-fg">{r.name.split(" ")[0]}</span> · Verified buyer ·{" "}
-                    {new Date(r.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
+        ) : (
+          <div className="card mt-12 p-8 md:p-10">
+            <p className="font-display text-2xl font-semibold">No reviews yet.</p>
+            <p className="mt-2 max-w-xl text-muted">
+              Only customers whose order has been delivered can leave a review, so every review here comes from a real buyer.
+              The first ones will show up here as soon as they arrive.
+            </p>
           </div>
-        </>
-      ) : (
-        <div className="card mt-12 p-8 md:p-10">
-          <p className="font-display text-2xl font-semibold">No reviews yet.</p>
-          <p className="mt-2 max-w-xl text-muted">
-            Only customers whose order has been delivered can leave a review, so every review here comes from a real buyer.
-            The first ones will show up here as soon as they arrive.
-          </p>
-        </div>
-      )}
-      <p className="mt-6 text-sm text-muted">Reviews come only from delivered orders. We don&apos;t edit them or pay for them.</p>
+        )}
+      </div>
+      {all.length > 0 && <ReviewStrip reviews={all.slice(0, 20)} stars={stars} />}
+      <p className={`${wrap} mt-6 text-sm text-muted`}>Reviews come only from delivered orders. We don&apos;t edit them or pay for them.</p>
     </section>
   );
 }
