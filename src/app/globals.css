@@ -234,3 +234,36 @@ summary {
 @media (prefers-reduced-motion: no-preference) {
   .draw { animation: draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both; }
 }
+
+/* ---------- landing page: water caustics (src/components/Caustics.tsx) ---------- */
+.caustics {
+  background:
+    radial-gradient(70% 55% at 85% 0%, color-mix(in oklab, var(--color-water) 22%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 0% 60%, color-mix(in oklab, var(--color-accent) 8%, transparent), transparent 70%);
+}
+.caustics-layer {
+  position: absolute;
+  inset: -40%;
+  background-color: var(--color-water);
+  opacity: 0.22;
+  mask-image: url("/caustics.svg");
+  mask-size: 640px 640px;
+  -webkit-mask-image: url("/caustics.svg");
+  -webkit-mask-size: 640px 640px;
+}
+.caustics-layer-b {
+  opacity: 0.12;
+  mask-size: 900px 900px;
+  -webkit-mask-size: 900px 900px;
+  rotate: 35deg;
+}
+@keyframes caustics-drift {
+  to { translate: 320px 160px; }
+}
+@keyframes caustics-drift-b {
+  to { translate: -450px 225px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .caustics-layer { animation: caustics-drift 70s linear infinite alternate; will-change: translate; }
+  .caustics-layer-b { animation: caustics-drift-b 95s linear infinite alternate; }
+}
