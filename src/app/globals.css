@@ -267,3 +267,19 @@ summary {
   .caustics-layer { animation: caustics-drift 70s linear infinite alternate; will-change: translate; }
   .caustics-layer-b { animation: caustics-drift-b 95s linear infinite alternate; }
 }
+
+/* A ring that spreads from a store's dot like a drop hitting water. */
+@media (prefers-reduced-motion: no-preference) {
+  .ripple::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid var(--color-accent);
+    animation: ripple 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+}
+@keyframes ripple {
+  from { scale: 1; opacity: 0.8; }
+  to { scale: 3.5; opacity: 0; }
+}

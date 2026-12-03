@@ -43,6 +43,9 @@ export function Header() {
           <Link href="/#day" className="hidden sm:inline">
             Your day
           </Link>
+          <Link href="/#stores" className="hidden sm:inline">
+            Stores
+          </Link>
           <Link href="/shop">Shop</Link>
           <Suspense fallback={<Link href="/login">Log in</Link>}>
             <Account />

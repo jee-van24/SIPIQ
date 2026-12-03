@@ -9,6 +9,7 @@ import { brand } from "@/lib/brand";
 import { formatPrice } from "@/lib/products";
 import { getProduct } from "@/lib/catalog";
 import { listReviews } from "@/lib/db";
+import { stores } from "@/content/stores";
 
 const wrap = "mx-auto max-w-6xl px-6";
 const h2 = "font-display text-4xl font-bold tracking-tight md:text-6xl";
@@ -112,6 +113,39 @@ export async function Reviews() {
           </figure>
         ))}
       </div>
+    </section>
+  );
+}
+
+export function Stores() {
+  return (
+    <section id="stores" className={`${wrap} scroll-mt-20 py-24`}>
+      <h2 className={h2}>Try it in person.</h2>
+      <p className="mt-4 max-w-xl text-lg text-muted">
+        Feel the weight, twist the lid and see every colourway side by side at a {brand.name} store.
+      </p>
+      <ul className="mt-14 grid gap-6 md:grid-cols-3">
+        {stores.map((s, i) => (
+          <li key={s.city}>
+            <Reveal delay={i * 140}>
+              <article className="card flex h-full flex-col p-7">
+                <p className="flex items-center gap-3 text-sm text-muted">
+                  <span className="ripple relative size-2.5 rounded-full bg-accent" aria-hidden />
+                  Store {String(i + 1).padStart(2, "0")}
+                </p>
+                <h3 className="mt-6 font-display text-4xl font-bold tracking-tight">{s.city}</h3>
+                <p className="mt-2">{s.area}</p>
+                <p className="mt-1 text-sm text-muted">{s.hours}</p>
+                {s.maps && (
+                  <a href={s.maps} target="_blank" rel="noreferrer" className="mt-6 self-start font-medium text-accent underline-offset-4 hover:underline">
+                    Get directions
+                  </a>
+                )}
+              </article>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
