@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCart, withAdded, withQty } from "./cart.ts";
-import { canMove, isUtr, upiLink, whatsappLink } from "./orders.ts";
+import { canMove, isUtr, PAY_MINUTES, payDeadline, upiLink, whatsappLink } from "./orders.ts";
 
 test("parseCart drops anything malformed or duplicated", () => {
   assert.deepEqual(parseCart(undefined), []);
@@ -42,4 +42,10 @@ test("UPI link carries payee, amount and order id", () => {
 test("WhatsApp link adds India's country code once", () => {
   assert.equal(whatsappLink("+919876543210", "Hi there"), "https://wa.me/919876543210?text=Hi%20there");
   assert.equal(whatsappLink("9876543210", "x"), "https://wa.me/919876543210?text=x");
+});
+
+test("the UPI payment window closes PAY_MINUTES after the order", () => {
+  assert.equal(PAY_MINUTES, 5);
+  assert.equal(payDeadline("2026-12-03T10:00:00Z"), Date.parse("2026-12-03T10:05:00Z"));
+  assert.equal(payDeadline(new Date("2026-12-03T10:00:00Z")), Date.parse("2026-12-03T10:05:00Z"));
 });

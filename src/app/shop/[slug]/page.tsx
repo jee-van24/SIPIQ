@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageTransition } from "@/components/Page";
 import { notFound } from "next/navigation";
 import { ProductForm } from "./ProductForm";
 import { getProduct, getProducts } from "@/lib/catalog";
@@ -20,9 +21,10 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
   if (!product) notFound();
 
   return (
+    <PageTransition>
     <div className="mx-auto max-w-6xl px-6 py-16">
-      <Link href="/shop" className="text-sm text-muted">
-        All products
+      <Link href="/shop" className="text-sm text-muted transition-colors hover:text-fg">
+        ← All products
       </Link>
       <ProductForm product={product} />
       <section className="mt-16 max-w-3xl">
@@ -38,5 +40,6 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
         </dl>
       </section>
     </div>
+    </PageTransition>
   );
 }

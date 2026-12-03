@@ -49,7 +49,7 @@ const longDate = (d: string | Date) => new Date(d).toLocaleDateString("en-IN", {
 export function statusLine(o: Order) {
   switch (o.status) {
     case "awaiting_payment":
-      return `We've received your ${brand.name} order ${o.id}. Please pay ${formatPrice(o.total)} by UPI here: ${SITE_URL}/checkout/thanks/${o.id}`;
+      return `We've received your ${brand.name} order ${o.id}. Please pay ${formatPrice(o.total)} by UPI here: ${SITE_URL}/checkout/pay/${o.id}`;
     case "confirmed":
       return o.payment === "cod"
         ? `Your ${brand.name} order ${o.id} is confirmed. Please keep ${formatPrice(o.total)} ready to pay on delivery.`
@@ -61,7 +61,9 @@ export function statusLine(o: Order) {
     case "delivered":
       return `Your ${brand.name} order ${o.id} has been delivered. Enjoy! We'd love a review: ${SITE_URL}/orders`;
     case "cancelled":
-      return `Your ${brand.name} order ${o.id} has been cancelled.${o.payment === "upi" && o.upi_ref ? " Your payment will be refunded to the same UPI account." : ""}`;
+      return `Your ${brand.name} order ${o.id} has been cancelled.${
+        o.payment !== "upi" ? "" : o.upi_ref ? " Your payment will be refunded to the same UPI account." : " We didn't receive a UPI reference in time. If you did pay, reply to this email with your UPI reference and we'll refund it or restore your order."
+      }`;
   }
 }
 

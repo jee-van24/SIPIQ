@@ -1,6 +1,6 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
-import type { Payment, Status } from "./orders";
+import { PAY_MINUTES, type Payment, type Status } from "./orders";
 
 // Neon Postgres (free tier). Tables are created by scripts/migrate.mjs.
 export const sql = neon(process.env.DATABASE_URL!);
@@ -95,14 +95,17 @@ export async function moveOrder(id: string, from: Status, to: Exclude<Status, "c
 
 /**
  * Cancels and restocks in one statement. With an id: that order, if it hasn't shipped.
- * Without: every UPI order left unpaid for 48 hours. Returns the cancelled orders.
+ * Without: every UPI order whose 5-minute payment window closed with no UPI reference sent,
+ * and any still unverified after 48 hours. Returns the cancelled orders.
  */
 export async function cancelOrders(id: string | null) {
   return (await sql`
     WITH c AS (
       UPDATE orders SET status = 'cancelled', updated_at = now()
       WHERE CASE WHEN ${id}::text IS NULL
-                 THEN status = 'awaiting_payment' AND created_at < now() - interval '48 hours'
+                 THEN status = 'awaiting_payment' AND (
+                        (upi_ref IS NULL AND created_at < now() - make_interval(mins => ${PAY_MINUTES}))
+                        OR created_at < now() - interval '48 hours')
                  ELSE id = ${id} AND status IN ('awaiting_payment', 'confirmed', 'packed') END
       RETURNING *
     ), back AS (
@@ -200,4 +203,27 @@ export async function listReviews(approvedOnly: boolean) {
 
 export async function setReviewApproved(orderId: string, approved: boolean) {
   await sql`UPDATE reviews SET approved = ${approved} WHERE order_id = ${orderId}`;
+}
+
+/* ---------- checkout feedback ---------- */
+
+export type Feedback = { order_id: string; name: string; rating: number; body: string; created_at: string | Date };
+
+/** One rating of the shopping experience per order, editable. Returns false if the order isn't this user's. */
+export async function saveFeedback(userId: string, orderId: string, rating: number, body: string) {
+  const rows = await sql`
+    INSERT INTO feedback (order_id, user_id, name, rating, body)
+    SELECT id, user_id, name, ${rating}, ${body} FROM orders WHERE id = ${orderId} AND user_id = ${userId}
+    ON CONFLICT (order_id) DO UPDATE SET rating = excluded.rating, body = excluded.body, created_at = now()
+    RETURNING order_id`;
+  return rows.length > 0;
+}
+
+export async function getFeedback(userId: string, orderId: string) {
+  const rows = (await sql`SELECT * FROM feedback WHERE order_id = ${orderId} AND user_id = ${userId}`) as Feedback[];
+  return rows[0] ?? null;
+}
+
+export async function listFeedback() {
+  return (await sql`SELECT order_id, name, rating, body, created_at FROM feedback ORDER BY created_at DESC LIMIT 100`) as Feedback[];
 }

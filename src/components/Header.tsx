@@ -18,9 +18,11 @@ async function Account() {
   return (
     <>
       {isAdmin(user) && <Link href="/admin">Admin</Link>}
-      <Link href="/orders">My orders</Link>
+      <Link href="/orders" className="transition-colors hover:text-accent">
+        My orders
+      </Link>
       <form action={logOut}>
-        <button className="text-muted hover:text-fg">Log out</button>
+        <button className="text-muted transition-colors hover:text-fg">Log out</button>
       </form>
     </>
   );
@@ -28,7 +30,7 @@ async function Account() {
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-10 border-b border-border bg-bg/90 backdrop-blur">
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-10 border-b border-border bg-bg/90 backdrop-blur">
       <nav className="flex items-center justify-between px-6 py-4 md:px-12">
         <Link href="/" className="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
           {brand.name}

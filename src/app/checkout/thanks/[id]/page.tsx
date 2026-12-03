@@ -2,123 +2,143 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { currentUser } from "@/lib/auth/server";
-import { getOrder, getReview } from "@/lib/db";
-import QRCode from "qrcode";
-import { Timeline } from "@/components/orders/Timeline";
-import { brand } from "@/lib/brand";
-import type { Order } from "@/lib/db";
-import { upiLink } from "@/lib/orders";
-import { formatPrice } from "@/lib/products";
+import { FeedbackForm } from "./FeedbackForm";
 import { ReviewForm } from "./ReviewForm";
-import { UtrForm } from "./UtrForm";
+import { Page } from "@/components/Page";
+import { Timeline } from "@/components/orders/Timeline";
+import { currentUser } from "@/lib/auth/server";
+import { getFeedback, getOrder, getReview, type Order } from "@/lib/db";
+import { formatPrice } from "@/lib/products";
 
 export const metadata: Metadata = { title: "Your order" };
 
 // Postgres returns `date` columns as Date objects; format in India time either way.
 const longDate = (d: string | Date) => new Date(d).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
+const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
 
 function headline(o: Order) {
   switch (o.status) {
     case "awaiting_payment":
-      return <>Your order is reserved for 48 hours. Pay <strong>{formatPrice(o.total)}</strong> by UPI to confirm it.</>;
+      return "We've got your UPI reference and are matching your payment. You'll get an email the moment it's confirmed.";
     case "confirmed":
-      return o.payment === "cod" ? <>Your order is confirmed. Please keep <strong>{formatPrice(o.total)}</strong> ready to pay on delivery.</> : "Payment received. Your order is confirmed and will be packed soon.";
+      return o.payment === "cod" ? <>Your order is confirmed. Please keep <strong className="text-fg">{formatPrice(o.total)}</strong> ready to pay on delivery.</> : "Payment received. Your order is confirmed and will be packed soon.";
     case "packed":
       return "Your order is packed and will ship soon.";
     case "shipped":
-      return o.arrives_by ? <>Your order has shipped and should arrive by <strong>{longDate(o.arrives_by)}</strong>.</> : "Your order has shipped.";
+      return o.arrives_by ? <>Your order has shipped and should arrive by <strong className="text-fg">{longDate(o.arrives_by)}</strong>.</> : "Your order has shipped.";
     case "delivered":
-      return "Your order has been delivered. Enjoy!";
+      return "Your order has been delivered. Enjoy every sip!";
     case "cancelled":
-      return "This order was cancelled. If you paid, the money will be refunded to the same UPI account.";
+      return o.payment === "upi" && o.upi_ref ? "This order was cancelled. Your payment will be refunded to the same UPI account." : "This order was cancelled.";
   }
 }
 
-async function PayByUpi({ order }: { order: Order }) {
-  const link = upiLink({ upiId: process.env.UPI_ID!, payee: process.env.UPI_PAYEE ?? brand.name, amount: order.total, orderId: order.id });
-  const qr = await QRCode.toString(link, { type: "svg", margin: 1, width: 220 });
+/** A tick that draws itself in. */
+function Tick({ cancelled }: { cancelled: boolean }) {
   return (
-    <section aria-label="Pay by UPI" className="mx-auto mt-8 max-w-md rounded-2xl border border-border p-6">
-      {/* Our own generated SVG, not user input. */}
-      <div className="mx-auto w-[220px] overflow-hidden rounded-lg bg-white" dangerouslySetInnerHTML={{ __html: qr }} />
-      <p className="mt-3 text-sm text-muted">Scan with any UPI app, or on your phone:</p>
-      <a href={link} className="mt-3 block rounded-full bg-accent px-6 py-3 font-medium text-accent-fg">
-        Pay {formatPrice(order.total)} with a UPI app
-      </a>
-      <p className="mt-3 text-sm text-muted">
-        UPI ID <strong className="select-all">{process.env.UPI_ID}</strong> · add <strong>{order.id}</strong> as the note
-      </p>
-      <UtrForm orderId={order.id} sent={order.upi_ref} />
-    </section>
+    <svg viewBox="0 0 64 64" className={`mx-auto size-20 ${cancelled ? "text-red-600" : "text-accent"}`} aria-hidden>
+      <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" strokeWidth="3" className="draw" pathLength={1} />
+      <path d={cancelled ? "M22 22l20 20M42 22L22 42" : "M19 33l9 9 17-19"} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="draw [animation-delay:0.45s]" pathLength={1} />
+    </svg>
   );
 }
 
-async function Review({ userId, orderId }: { userId: string; orderId: string }) {
-  const review = await getReview(userId, orderId);
-  return <ReviewForm orderId={orderId} rating={review?.rating} body={review?.body} />;
-}
-
-async function Thanks({ params }: { params: PageProps<"/checkout/thanks/[id]">["params"] }) {
+async function Thanks({ id }: { id: string }) {
   const user = await currentUser();
-  if (!user) redirect("/login?next=/orders");
-  const order = await getOrder(user.id, (await params).id);
+  if (!user) redirect(`/login?next=/checkout/thanks/${id}`);
+  const order = await getOrder(user.id, id);
   if (!order) notFound();
+  if (order.status === "awaiting_payment" && !order.upi_ref) redirect(`/checkout/pay/${id}`);
+  const [feedback, review] = await Promise.all([getFeedback(user.id, id), order.status === "delivered" ? getReview(user.id, id) : null]);
+  const cancelled = order.status === "cancelled";
   return (
     <>
-      <p className="font-medium text-accent">Order {order.id}</p>
-      <h1 className="mt-3 font-display text-5xl font-bold tracking-tight md:text-6xl">Thank you, {order.name.split(" ")[0]}!</h1>
-      <div className="mt-6 flex justify-center">
+      <div className="rise mt-8" style={i(1)}>
+        <Tick cancelled={cancelled} />
+      </div>
+      <p className="rise mx-auto mt-6 max-w-xl text-lg text-muted" style={i(2)}>
+        {headline(order)}
+      </p>
+      <div className="rise mt-6 flex justify-center" style={i(3)}>
         <Timeline status={order.status} payment={order.payment} />
       </div>
-      <p className="mt-6 text-lg">{headline(order)}</p>
       {order.status === "shipped" && order.tracking_url && (
-        <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-full bg-accent px-6 py-3 font-medium text-accent-fg">
+        <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="btn mt-6">
           Track your parcel{order.courier ? ` (${order.courier})` : ""}
         </a>
       )}
-      {order.status === "awaiting_payment" && <PayByUpi order={order} />}
-      <p className="mt-4 text-muted">Updates go to {order.email}.</p>
-      <ul className="mt-10 divide-y divide-border border-y border-border text-left">
-        {order.items.map((i) => (
-          <li key={i.title + i.variant} className="flex justify-between gap-4 py-3">
-            <span>
-              {i.quantity} × {i.title}
-              {i.variant && <span className="text-muted"> · {i.variant}</span>}
-            </span>
-            <span>{formatPrice(i.total)}</span>
-          </li>
-        ))}
-        {order.discount > 0 && (
-          <li className="flex justify-between py-3 text-accent">
-            <span>Launch offer</span>
-            <span>−{formatPrice(order.discount)}</span>
-          </li>
-        )}
-        <li className="flex justify-between py-3 font-semibold">
-          <span>Total</span>
-          <span>{formatPrice(order.total)}</span>
-        </li>
-      </ul>
-      {order.status === "delivered" && <Review userId={user.id} orderId={order.id} />}
+
+      <div className="mt-12 grid gap-6 text-left md:grid-cols-2">
+        <section aria-label="Order summary" className="rise card p-6" style={i(4)}>
+          <h2 className="font-display text-2xl font-bold">Summary</h2>
+          <ul className="mt-4 divide-y divide-border">
+            {order.items.map((it) => (
+              <li key={it.title + it.variant} className="flex justify-between gap-4 py-3">
+                <span>
+                  {it.quantity} × {it.title}
+                  {it.variant && <span className="block text-sm text-muted">{it.variant}</span>}
+                </span>
+                <span>{formatPrice(it.total)}</span>
+              </li>
+            ))}
+            {order.discount > 0 && (
+              <li className="flex justify-between py-3 text-accent">
+                <span>Launch offer</span>
+                <span>−{formatPrice(order.discount)}</span>
+              </li>
+            )}
+            <li className="flex justify-between pt-3 text-lg font-semibold">
+              <span>Total</span>
+              <span>{formatPrice(order.total)}</span>
+            </li>
+          </ul>
+          <p className="mt-4 text-sm text-muted">
+            {order.payment === "cod" ? "Cash on delivery" : `UPI${order.upi_ref ? ` · ref ${order.upi_ref}` : ""}`} · updates go to {order.email}
+          </p>
+        </section>
+        <section className="rise card p-6" style={i(5)}>
+          {order.status === "delivered" ? (
+            <ReviewForm orderId={order.id} rating={review?.rating} body={review?.body} />
+          ) : cancelled ? (
+            <div>
+              <h2 className="font-display text-2xl font-bold">Changed your mind?</h2>
+              <p className="mt-2 text-muted">Your cart is a click away, and the launch offer still applies.</p>
+              <Link href="/shop" className="btn mt-6">
+                Shop again
+              </Link>
+            </div>
+          ) : (
+            <FeedbackForm orderId={order.id} rating={feedback?.rating} body={feedback?.body} />
+          )}
+        </section>
+      </div>
     </>
+  );
+}
+
+async function Title({ params }: { params: PageProps<"/checkout/thanks/[id]">["params"] }) {
+  const { id } = await params;
+  return (
+    <Page eyebrow={`Order ${id}`} title="Thank you!" center width="max-w-4xl">
+      <Suspense fallback={<p className="mt-10 text-muted">Loading your order…</p>}>
+        <Thanks id={id} />
+      </Suspense>
+      <div className="mt-10 flex justify-center gap-3">
+        <Link href="/orders" className="btn-ghost">
+          My orders
+        </Link>
+        <Link href="/shop" className="btn">
+          Keep shopping
+        </Link>
+      </div>
+    </Page>
   );
 }
 
 export default function ThanksPage({ params }: PageProps<"/checkout/thanks/[id]">) {
   return (
-    <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-      <Suspense fallback={<p className="text-muted">Loading your order…</p>}>
-        <Thanks params={params} />
-      </Suspense>
-      <div className="mt-10 flex justify-center gap-3">
-        <Link href="/orders" className="rounded-full border border-border px-6 py-3 font-medium">
-          My orders
-        </Link>
-        <Link href="/shop" className="rounded-full bg-accent px-6 py-3 font-medium text-accent-fg">
-          Keep shopping
-        </Link>
-      </div>
-    </div>
+    <Suspense>
+      <Title params={params} />
+    </Suspense>
   );
 }

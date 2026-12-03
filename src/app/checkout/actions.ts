@@ -7,7 +7,8 @@ import { after } from "next/server";
 import { currentUser } from "@/lib/auth/server";
 import { CART_COOKIE } from "@/lib/cart";
 import { getCart } from "@/lib/catalog";
-import { createOrder, lowStock, setUpiRef, type Order } from "@/lib/db";
+import { createOrder, lowStock, saveFeedback, setUpiRef, type Order } from "@/lib/db";
+import { expireUnpaid } from "@/lib/expire";
 import { alertOwner, notifyOrderPlaced, SITE_URL } from "@/lib/notify";
 import { discountFor } from "@/lib/offer";
 import { isUtr, type Payment } from "@/lib/orders";
@@ -31,6 +32,8 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   if (payment !== "upi" && payment !== "cod") return { error: "Please choose how you'll pay." };
   if (payment === "upi" && !process.env.UPI_ID) return { error: "UPI payments are unavailable right now. Please choose cash on delivery." };
 
+  // Abandoned UPI orders hand their stock back first, so it's free for this order.
+  if ((await expireUnpaid()).length) updateTag("products");
   const cart = await getCart(); // prices and stock come from the database, never from the form
   if (!cart.count) return { error: "Your cart is empty." };
   const short = cart.lines.find((l) => l.quantity > l.stock);
@@ -68,18 +71,38 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   });
 
   (await cookies()).delete(CART_COOKIE);
-  redirect(`/checkout/thanks/${order.id}`);
+  redirect(order.payment === "upi" ? `/checkout/pay/${order.id}` : `/checkout/thanks/${order.id}`);
 }
 
 /** The customer tells us their UPI reference so we can match the payment. */
 export async function submitUtr(orderId: string, _prev: CheckoutState, form: FormData): Promise<CheckoutState> {
   const user = await currentUser();
-  if (!user) redirect(`/login?next=/checkout/thanks/${orderId}`);
+  if (!user) redirect(`/login?next=/checkout/pay/${orderId}`);
   const utr = String(form.get("utr") ?? "").replace(/\s/g, "");
   if (!isUtr(utr)) return { error: "The UPI reference is the 12-digit number in your UPI app's payment details." };
   const order = await setUpiRef(user.id, orderId, utr);
   if (!order) return { error: "This order isn't waiting for payment any more." };
   after(() => alertOwner(`💸 Payment reported for ${order.id} · ${formatPrice(order.total)}`, `UPI ref ${utr}. Check your bank app, then confirm:\n${SITE_URL}/admin/orders/${order.id}`));
+  redirect(`/checkout/thanks/${order.id}`);
+}
+
+/** The payment timer ran out in the browser: cancel whatever has expired (the database decides, not the client clock). */
+export async function expirePayment() {
+  if ((await expireUnpaid()).length) updateTag("products");
   refresh();
-  return {};
+}
+
+export type FeedbackState = { error?: string; ok?: boolean };
+
+/** How was checkout? One rating per order, with an optional comment. */
+export async function sendFeedback(orderId: string, _prev: FeedbackState, form: FormData): Promise<FeedbackState> {
+  const user = await currentUser();
+  if (!user) redirect(`/login?next=/checkout/thanks/${orderId}`);
+  const rating = Number(form.get("rating"));
+  const body = String(form.get("body") ?? "").trim();
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Tap a face to rate your experience." };
+  if (body.length > 600) return { error: "Please keep it under 600 characters." };
+  if (!(await saveFeedback(user.id, orderId, rating, body))) return { error: "We couldn't find that order." };
+  after(() => alertOwner(`💬 Checkout feedback ${"★".repeat(rating)}${"☆".repeat(5 - rating)} · ${orderId}`, body || "(no comment)"));
+  return { ok: true };
 }
