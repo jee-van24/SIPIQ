@@ -145,17 +145,10 @@ export async function Reviews() {
             {stars(Math.round(avg))}
           </p>
         ) : (
-          <div className="card mt-12 p-8 md:p-10">
-            <p className="font-display text-2xl font-semibold">No reviews yet.</p>
-            <p className="mt-2 max-w-xl text-muted">
-              Only customers whose order has been delivered can leave a review, so every review here comes from a real buyer.
-              The first ones will show up here as soon as they arrive.
-            </p>
-          </div>
+          <p className="mt-4 text-lg text-muted">Be the first to review {brand.product}.</p>
         )}
       </div>
       {all.length > 0 && <ReviewStrip reviews={all.slice(0, 20)} stars={stars} />}
-      <p className={`${wrap} mt-6 text-sm text-muted`}>Reviews come only from delivered orders. We don&apos;t edit them or pay for them.</p>
     </section>
   );
 }
