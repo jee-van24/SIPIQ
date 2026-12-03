@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth/admin";
 import { adminListOrders } from "@/lib/db";
+import { expireUnpaid } from "@/lib/expire";
 import { STATUS_LABEL, STATUSES, type Status } from "@/lib/orders";
 import { formatPrice } from "@/lib/products";
 
@@ -11,6 +12,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin">["sea
   await requireAdmin();
   const s = (await searchParams).status;
   const status = STATUSES.includes(s as Status) ? (s as Status) : null;
+  await expireUnpaid();
   const orders = await adminListOrders(status);
   return (
     <>

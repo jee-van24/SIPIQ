@@ -4,7 +4,7 @@ import { classifyChange, settledLevel } from "@/lib/hydration";
 import { INSULATION, drinkTemp, type SpecControls } from "@/lib/specs";
 
 // Controls under each spec. They drive that spec's 3D model in the pinned scene beside them.
-const pill = "rounded-full border border-border px-5 py-2.5 font-medium transition-colors hover:bg-fg/5 disabled:opacity-40";
+const pill = "btn-ghost px-5 py-2.5 hover:bg-fg/5 disabled:opacity-40";
 const on = "border-fg bg-fg text-bg hover:bg-fg";
 const FULL = 750;
 const GOAL_ML = 2500;

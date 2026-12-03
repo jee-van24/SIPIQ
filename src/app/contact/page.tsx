@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
 import { ContactForm } from "./ContactForm";
+import { Page } from "@/components/Page";
 import { brand } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Contact & grievances" };
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-xl px-6 py-16">
-      <h1 className="text-4xl font-bold tracking-tight">Contact &amp; grievances</h1>
-      <p className="mt-4 text-muted">
-        Questions, order help, returns or complaints: write to us here or at <a href={`mailto:${brand.email}`} className="underline">{brand.email}</a>.
-      </p>
-      <ContactForm />
-    </div>
+    <Page
+      eyebrow="We're listening"
+      title="Contact & grievances"
+      width="max-w-3xl"
+      intro={
+        <>
+          Questions, order help, returns or complaints: write to us here or at <a href={`mailto:${brand.email}`} className="text-accent underline">{brand.email}</a>.
+        </>
+      }
+    >
+      <div className="rise mt-12" style={{ "--i": 2 } as React.CSSProperties}>
+        <ContactForm />
+      </div>
+    </Page>
   );
 }

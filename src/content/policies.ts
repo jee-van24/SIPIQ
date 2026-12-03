@@ -41,7 +41,7 @@ const terms = `${updated}
 <h2>Orders and prices</h2>
 <p>Prices are in Indian rupees and include GST. Shipping within India is free. An order is accepted once it is confirmed: right away for cash on delivery, or once we have received your UPI payment.</p>
 <h2>Payment</h2>
-<p>You can pay by UPI or cash on delivery. If a UPI order is not paid within 48 hours, it is cancelled automatically. If we cannot verify a UPI payment, we will contact you before cancelling.</p>
+<p>You can pay by UPI or cash on delivery. If a UPI order's payment reference is not sent within 5 minutes of ordering, it is cancelled automatically. If we cannot verify a UPI payment, we will contact you before cancelling.</p>
 <h2>Stock and cancellations</h2>
 <p>If an item sells out or we cannot fulfil your order, we will cancel it and refund anything you paid in full. You may cancel an order before it ships by contacting us.</p>
 <h2>Delivery, returns and refunds</h2>

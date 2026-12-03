@@ -12,12 +12,13 @@ export function Footer() {
         </div>
         <SignupForm />
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-3">
-          <Link href="/shop">Shop</Link>
-          <Link href="/contact">Contact &amp; grievances</Link>
-          <Link href="/shipping">Shipping</Link>
-          <Link href="/refunds">30-day returns</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
+          <Link href="/shop" className="link">Shop</Link>
+          <Link href="/#stores" className="link">Stores</Link>
+          <Link href="/contact" className="link">Contact &amp; grievances</Link>
+          <Link href="/shipping" className="link">Shipping</Link>
+          <Link href="/refunds" className="link">30-day returns</Link>
+          <Link href="/privacy" className="link">Privacy</Link>
+          <Link href="/terms" className="link">Terms</Link>
         </nav>
       </div>
     </footer>

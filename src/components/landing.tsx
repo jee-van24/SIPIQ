@@ -9,6 +9,7 @@ import { brand } from "@/lib/brand";
 import { formatPrice } from "@/lib/products";
 import { getProduct } from "@/lib/catalog";
 import { listReviews } from "@/lib/db";
+import { stores } from "@/content/stores";
 
 const wrap = "mx-auto max-w-6xl px-6";
 const h2 = "font-display text-4xl font-bold tracking-tight md:text-6xl";
@@ -30,7 +31,7 @@ export async function Hero() {
             </p>
             <Link
               href="/shop/sipiq"
-              className="inline-block rounded-full bg-accent px-7 py-4 font-medium text-accent-fg"
+              className="btn px-7 py-4"
             >
               Buy {brand.product}
               {bottle && `, ${formatPrice(bottle.price)}`}
@@ -80,7 +81,7 @@ export async function WhySipiq() {
             ))}
           </ul>
           <div className="mt-8 text-center">
-            <Link href="/shop/sipiq" className="inline-block rounded-full bg-accent px-7 py-4 font-medium text-accent-fg">
+            <Link href="/shop/sipiq" className="btn px-7 py-4">
               Choose your size
             </Link>
           </div>
@@ -112,6 +113,54 @@ export async function Reviews() {
           </figure>
         ))}
       </div>
+    </section>
+  );
+}
+
+export function Stores() {
+  // Two identical runs (each long enough to fill a wide screen) slide left by one run's width, so the loop has no seam.
+  const run = (copy: number) => (
+    <ul aria-hidden={copy > 0} className="flex shrink-0 items-center">
+      {[...stores, ...stores].map((s, i) => (
+        <li key={i} className="flex items-center">
+          <span className="px-8 font-display text-6xl font-bold tracking-tight md:px-14 md:text-8xl">{s.city}</span>
+          <span className="ripple relative size-3 rounded-full bg-accent" />
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section id="stores" className="scroll-mt-20 py-24">
+      <div className={wrap}>
+        <h2 className={h2}>Our stores</h2>
+        <p className="mt-4 max-w-xl text-lg text-muted">
+          Feel the weight, twist the lid and see every colourway side by side at a {brand.name} store.
+        </p>
+      </div>
+      <div className="mt-14 overflow-hidden py-4 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+        <div className="marquee flex w-max">
+          {run(0)}
+          {run(1)}
+        </div>
+      </div>
+      <ul className={`${wrap} mt-14 grid gap-6 md:grid-cols-3`}>
+        {stores.map((s, i) => (
+          <li key={s.city}>
+            <Reveal delay={i * 140}>
+              <article className="card flex h-full flex-col p-7">
+                <h3 className="font-display text-3xl font-bold tracking-tight">{s.city}</h3>
+                <p className="mt-2">{s.area}</p>
+                <p className="mt-1 text-sm text-muted">{s.hours}</p>
+                {s.maps && (
+                  <a href={s.maps} target="_blank" rel="noreferrer" className="mt-6 self-start font-medium text-accent underline-offset-4 hover:underline">
+                    Get directions
+                  </a>
+                )}
+              </article>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -167,7 +216,7 @@ export function Cta() {
       <div className="rounded-card bg-accent px-8 py-20 text-center text-accent-fg">
         <h2 className={h2}>Drink more without thinking about it.</h2>
         <p className="mx-auto mt-4 max-w-md opacity-80">Free shipping across India and 30-day free returns on {brand.product}.</p>
-        <Link href="/shop" className="mt-10 inline-block rounded-full bg-accent-fg px-7 py-4 font-medium text-accent">
+        <Link href="/shop" className="btn mt-10 bg-accent-fg px-7 py-4 text-accent">
           Shop the bottle
         </Link>
       </div>

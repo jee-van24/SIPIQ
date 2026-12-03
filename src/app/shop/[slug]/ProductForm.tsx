@@ -99,7 +99,7 @@ export function ProductForm({ product }: { product: Product }) {
           <button
             onClick={add}
             disabled={!variant?.available || pending}
-            className="flex-1 rounded-full bg-accent px-6 py-3 font-medium text-accent-fg disabled:opacity-50"
+            className="btn flex-1 px-6 py-3"
           >
             {!variant?.available ? "Sold out" : pending ? "Adding…" : `Add to cart · ${formatPrice(price * qty)}`}
           </button>

@@ -27,6 +27,13 @@ export const canMove = (from: string, to: string) => (NEXT[from as Status] ?? []
 /** The steps a customer sees on the order timeline (everything but cancelled). */
 export const TIMELINE: Status[] = ["awaiting_payment", "confirmed", "packed", "shipped", "delivered"];
 
+/** Minutes a UPI order waits for the customer's payment reference before it's cancelled and restocked. */
+export const PAY_MINUTES = 5;
+/** When a UPI order's payment window closes (ms since epoch). */
+export const payDeadline = (createdAt: string | Date) => new Date(createdAt).getTime() + PAY_MINUTES * 60_000;
+/** The payment window as the server sees it right now. */
+export const payWindow = (createdAt: string | Date, now = Date.now()) => ({ now, deadline: payDeadline(createdAt), closed: now > payDeadline(createdAt) });
+
 /** A UPI deep link: opens GPay, PhonePe, Paytm etc. with the payee, amount and order id filled in. */
 export function upiLink({ upiId, payee, amount, orderId }: { upiId: string; payee: string; amount: number; orderId: string }) {
   const q = new URLSearchParams({ pa: upiId, pn: payee, am: amount.toFixed(2), cu: "INR", tn: orderId });

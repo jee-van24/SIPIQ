@@ -101,6 +101,15 @@ await sql`
     approved    boolean NOT NULL DEFAULT false,
     created_at  timestamptz NOT NULL DEFAULT now()
   )`;
+await sql`
+  CREATE TABLE IF NOT EXISTS feedback (
+    order_id    text PRIMARY KEY REFERENCES orders (id),
+    user_id     text NOT NULL,
+    name        text NOT NULL,
+    rating      integer NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    body        text NOT NULL DEFAULT '',
+    created_at  timestamptz NOT NULL DEFAULT now()
+  )`;
 
 const [{ n }] = await sql`SELECT count(*)::int AS n FROM variants`;
 console.log(`tables ready · ${n} variants`);

@@ -48,7 +48,7 @@ export function SpecsSection() {
         The details
       </h2>
       <div className="mt-8 grid md:grid-cols-2 md:gap-12 [&>*]:min-w-0">
-        <div className="sticky top-16 z-10 h-[42svh] bg-bg md:h-[calc(100svh-4rem)] md:self-start">
+        <div className="sticky top-16 z-10 h-[42svh] bg-bg md:h-[calc(100svh-4rem)] md:self-start md:bg-transparent">
           <SpecsScene active={active} ctl={ctl} />
         </div>
         <div>

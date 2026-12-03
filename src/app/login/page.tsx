@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginForm } from "./LoginForm";
+import { Page } from "@/components/Page";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -11,12 +12,12 @@ async function Form({ searchParams }: { searchParams: PageProps<"/login">["searc
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <div className="mx-auto max-w-md px-6 py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">Welcome to SIPIQ</h1>
-      <p className="mt-3 text-muted">Log in, or create an account to place orders and track them.</p>
-      <Suspense>
-        <Form searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Page title="Welcome back." intro="Log in, or create an account in seconds." width="max-w-md" center>
+      <div className="rise mt-10 text-left" style={{ "--i": 2 } as React.CSSProperties}>
+        <Suspense>
+          <Form searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </Page>
   );
 }
