@@ -287,9 +287,10 @@ summary {
   inset: -40%;
   background-color: var(--color-water);
   opacity: 0.22;
-  mask-image: url("/caustics.svg");
+  /* A PNG rendered from caustics.svg: the SVG's noise filter re-ran on every repaint, stalling colourway switches. */
+  mask-image: url("/caustics.png");
   mask-size: 640px 640px;
-  -webkit-mask-image: url("/caustics.svg");
+  -webkit-mask-image: url("/caustics.png");
   -webkit-mask-size: 640px 640px;
 }
 .caustics-layer-b {
