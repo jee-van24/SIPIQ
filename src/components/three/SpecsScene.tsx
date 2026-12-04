@@ -8,7 +8,7 @@ import { SceneCanvas } from "./SceneCanvas";
 import { ease } from "./shared";
 import { useColorway } from "@/lib/colorway";
 import { pointer } from "@/lib/pointer";
-import { drinkTemp, SPECS, type SpecControls, type SpecId } from "@/lib/specs";
+import { SPECS, type SpecId } from "@/lib/specs";
 
 /*
  * One big bottle tells every spec. Each spec is a pose: how far the bottle is taken apart (the teardown timeline,
@@ -28,36 +28,29 @@ const POSES: Record<SpecId | "outro", Pose> = {
 };
 const FLOOR = -1.35;
 
-/* Heat for insulation: outside heat drifts in and bounces off the outer wall; a hot drink's heat is turned back. */
+/* Heat for insulation: outside heat drifts in and bounces off the outer wall. */
 const HEAT = 36;
 type Heat = { a: number; y: number; r: number; v: number; out: boolean };
 const WALL = 0.56;
-const INSIDE = 0.42;
-const fresh = (p: Partial<Heat>, hot: boolean): Heat =>
+const fresh = (p: Partial<Heat>): Heat =>
   Object.assign(p, {
     a: Math.random() * Math.PI * 2,
-    y: hot ? -1 + Math.random() * 0.95 : -1 + Math.random() * 1.8,
-    r: hot ? Math.random() * 0.3 : 1 + Math.random() * 1.6,
+    y: -1 + Math.random() * 1.8,
+    r: 1 + Math.random() * 1.6,
     v: 0.6 + Math.random() * 0.6,
-    out: hot,
+    out: false,
   }) as Heat;
 function stepHeat(
   ps: Heat[],
   dt: number,
-  hot: boolean,
   size: number,
   mesh: THREE.InstancedMesh,
 ) {
-  if (!ps.length) for (let i = 0; i < HEAT; i++) ps.push(fresh({}, hot));
+  if (!ps.length) for (let i = 0; i < HEAT; i++) ps.push(fresh({}));
   ps.forEach((p, i) => {
     p.r += (p.out ? p.v : -p.v) * dt;
-    if (hot) {
-      if (p.out && p.r > INSIDE) p.out = false;
-      if (!p.out && p.r < 0.02) p.out = true;
-    } else {
-      if (!p.out && p.r < WALL) p.out = true;
-      if ((p.out && p.r > 2.6) || p.r < 0.02) fresh(p, hot);
-    }
+    if (!p.out && p.r < WALL) p.out = true;
+    if ((p.out && p.r > 2.6) || p.r < 0.02) fresh(p);
     const fade = p.r > 1.6 ? Math.max(0, 1 - (p.r - 1.6) / 0.8) : 1;
     m4.compose(
       v3.set(Math.cos(p.a) * p.r, p.y, Math.sin(p.a) * p.r),
@@ -150,13 +143,12 @@ const FINISHES = [0, 1, 1, 0] as const;
 const LEVELS = [0.92, 0.78, 0.64, 0.5, 0.36, 0.92] as const;
 const STEPS = [0, 1, 2, 3, 4, 5] as const;
 const PCTS = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1, 1, 1] as const;
-const DRUNK_L = 1.2;
 const SIZES = [
   { label: "500 ml", k: 0.6 / 0.7, x: -1.3 },
   { label: "1 L", k: 0.8 / 0.7, x: 1.35 },
 ];
 
-type SceneProps = { active: number; ctl: SpecControls };
+type SceneProps = { active: number };
 
 export default function SpecsScene(props: SceneProps) {
   return (
@@ -166,7 +158,7 @@ export default function SpecsScene(props: SceneProps) {
   );
 }
 
-function OneBottle({ active, ctl }: SceneProps) {
+function OneBottle({ active }: SceneProps) {
   const cw = useColorway();
   const id: SpecId | "outro" = SPECS[active]?.id ?? "outro";
   const rig = useRef<THREE.Group>(null);
@@ -184,32 +176,14 @@ function OneBottle({ active, ctl }: SceneProps) {
     cap: 0,
     ins: 0,
     wet: 0,
-    walk: 0,
     frames: 0,
   });
   const heatParts = useRef<Heat[]>([]);
   const drops = useRef<Drop[]>([]);
-  const hot = ctl.insulation.mode === "hot";
-
-  useEffect(() => {
-    heatParts.current = []; // heat changes direction: start the particles over
-  }, [hot]);
-  useEffect(() => {
-    if (ctl.sensor.walk) st.current.walk = 2;
-  }, [ctl.sensor.walk]);
-
-  // Demo loops run only while their spec is on screen and the visitor hasn't taken over the controls.
-  const finishLoop = useTicker(
-    id === "material" && ctl.material.finish === null,
-    FINISHES,
-    1400,
-  );
-  const step = useTicker(
-    id === "sensor" && ctl.sensor.ml === null,
-    STEPS,
-    1300,
-  );
-  const pctLoop = useTicker(id === "display" && !ctl.display, PCTS, 450);
+  // Short loops play while their spec is on screen: the finish changing, sips and a refill, the goal bar filling.
+  const finishLoop = useTicker(id === "material", FINISHES, 1400);
+  const step = useTicker(id === "sensor", STEPS, 1300);
+  const pctLoop = useTicker(id === "display", PCTS, 450);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30);
@@ -226,17 +200,14 @@ function OneBottle({ active, ctl }: SceneProps) {
     s.cap += ((id === "capacity" ? 1 : 0) - s.cap) * ease(dt, 3.5);
     s.ins += ((id === "insulation" ? 1 : 0) - s.ins) * ease(dt, 4);
     s.wet += ((id === "water" ? 1 : 0) - s.wet) * ease(dt, 4);
-    s.walk = Math.max(0, s.walk - dt);
-    const j = Math.min(1, s.walk) * 0.22; // the sensor's "bumpy walk"
 
     rig.current!.scale.setScalar(s.zoom);
     rig.current!.position.set(s.x * s.zoom + pointer.x * 0.08, s.y, 0);
     spin.current!.rotation.set(
-      0.05 + Math.sin(s.t * 11) * j - pointer.y * 0.06,
+      0.05 - pointer.y * 0.06,
       s.turn + Math.sin(s.t * 0.4) * 0.18 + pointer.x * 0.25,
-      Math.sin(s.t * 7.3) * j,
+      0,
     );
-    spin.current!.position.y = Math.abs(Math.sin(s.t * 11)) * j * 0.5;
 
     // The other two sizes slide out from behind the bottle, standing on the same floor.
     const warm = s.frames++ < 3; // draw everything once up front so nothing stalls compiling on first use
@@ -250,49 +221,33 @@ function OneBottle({ active, ctl }: SceneProps) {
     });
     heat.current!.visible = s.ins > 0.01 || warm;
     if (heat.current!.visible)
-      stepHeat(heatParts.current, dt, hot, s.ins, heat.current!);
+      stepHeat(heatParts.current, dt, s.ins, heat.current!);
     rain.current!.visible = s.wet > 0.01 || warm;
     if (rain.current!.visible)
       stepRain(drops.current, dt, s.wet, rain.current!);
   });
 
-  const temp = drinkTemp(ctl.insulation.mode, "sipiq", ctl.insulation.hours);
-  const level =
-    id === "sensor"
-      ? ctl.sensor.ml === null
-        ? LEVELS[step]
-        : ctl.sensor.ml / 750
-      : 0.7;
+  const level = id === "sensor" ? LEVELS[step] : 0.7;
   const screen =
     id === "capacity"
       ? { amount: "750 ml", tempC: 4, pct: 0.5 }
       : id === "insulation"
-        ? { amount: `${Math.round(temp)}°C`, tempC: temp, pct: 0.6 }
+        ? { amount: "4°C", tempC: 4, pct: 0.6 }
         : id === "material"
           ? { amount: "18/8", tempC: 4, pct: 1 }
           : id === "display"
-            ? ctl.display
-              ? {
-                  amount: `${ctl.display.goal.toFixed(2)} L`,
-                  tempC: 6,
-                  pct: DRUNK_L / ctl.display.goal,
-                  off: !ctl.display.awake,
-                }
-              : {
-                  amount: `${Math.round(750 - pctLoop * 520)} ml`,
-                  tempC: 6,
-                  pct: pctLoop,
-                }
+            ? {
+                amount: `${Math.round(750 - pctLoop * 520)} ml`,
+                tempC: 6,
+                pct: pctLoop,
+              }
             : id === "water"
               ? { amount: "IPX6", tempC: 4, pct: 1 }
               : id === "sensor"
                 ? {
                     amount: `${Math.round(level * 750)} ml`,
                     tempC: 4,
-                    pct:
-                      ctl.sensor.ml === null
-                        ? 0.3 + Math.min(step, 4) * 0.12
-                        : ctl.sensor.pct,
+                    pct: 0.3 + Math.min(step, 4) * 0.12,
                   }
                 : id === "battery"
                   ? { amount: "14 days", tempC: 4, pct: 1 }
@@ -307,10 +262,14 @@ function OneBottle({ active, ctl }: SceneProps) {
           ink={cw.ink}
           explode={explode}
           level={level}
-          finish={id === "material" ? (ctl.material.finish ?? finishLoop) : 0}
+          finish={id === "material" ? finishLoop : 0}
           screen={screen}
         />
-        <instancedMesh ref={heat} args={[undefined, undefined, HEAT]} frustumCulled={false}>
+        <instancedMesh
+          ref={heat}
+          args={[undefined, undefined, HEAT]}
+          frustumCulled={false}
+        >
           <sphereGeometry args={[1, 10, 8]} />
           <meshBasicMaterial color="#ff8a5c" toneMapped={false} />
         </instancedMesh>
@@ -330,7 +289,11 @@ function OneBottle({ active, ctl }: SceneProps) {
           />
         </group>
       ))}
-      <instancedMesh ref={rain} args={[undefined, undefined, DROPS]} frustumCulled={false}>
+      <instancedMesh
+        ref={rain}
+        args={[undefined, undefined, DROPS]}
+        frustumCulled={false}
+      >
         <sphereGeometry args={[1, 10, 8]} />
         <meshPhysicalMaterial
           color="#a8e4f7"
