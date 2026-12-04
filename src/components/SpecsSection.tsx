@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DisplayDemo, InsulationDemo, MaterialDemo, SensorDemo } from "./SpecDemos";
 import { SpecsScene } from "./three";
@@ -12,8 +13,9 @@ const START: SpecControls = {
 };
 
 /**
- * Spec chapter: the 3D model stays pinned while each spec's section scrolls past; the one crossing mid-screen is shown.
- * Some specs have controls that drive the 3D model, placed right under the opening paragraph.
+ * Spec chapter: one big 3D bottle stays pinned while each spec's section scrolls past, and changes to tell the one
+ * crossing mid-screen. Some specs have controls that drive it, placed right under the opening paragraph. After the
+ * last spec an outro puts the bottle back together.
  */
 export function SpecsSection() {
   const [active, setActive] = useState(0);
@@ -76,6 +78,20 @@ export function SpecsSection() {
               </article>
             );
           })}
+          <article
+            data-index={SPECS.length}
+            ref={(el) => {
+              items.current[SPECS.length] = el;
+            }}
+            className={`flex min-h-[70svh] flex-col justify-center py-12 transition-opacity duration-500 md:min-h-[85svh] ${active === SPECS.length ? "opacity-100" : "opacity-35"}`}
+          >
+            <p className="font-medium text-accent">All together</p>
+            <h3 className="mt-3 font-display text-5xl font-bold tracking-tight md:text-6xl">One bottle. Every sip counted.</h3>
+            <p className="mt-5 max-w-lg text-lg text-muted md:text-xl">Everything above, packed into a bottle that just looks like a really good bottle.</p>
+            <Link href="/shop/sipiq" className="btn mt-8 self-start px-7 py-4">
+              Buy SIPIQ
+            </Link>
+          </article>
         </div>
       </div>
     </section>

@@ -1,4 +1,5 @@
-// One section per spec on the home page. Each `body` is a list of paragraphs: what it does, why it works, how it's checked.
+// One section per spec on the home page, in the order the 3D bottle tells them: outside first, then it opens up.
+// Each `body` is a list of paragraphs: what it does, why it works, how it's checked.
 // Placeholder figures and test results: confirm them against the final hardware and real lab results before launch.
 export const SPECS = [
   {
@@ -31,32 +32,12 @@ export const SPECS = [
     ],
   },
   {
-    id: "sensor",
-    label: "Sensor",
-    highlight: "Accurate to ±10 ml",
-    body: [
-      "A capacitive strip runs the full height of the inner wall. Water has about 80 times the permittivity of air, so the more of the strip the water covers, the bigger the change it reads. No float, no moving parts, nothing in your water.",
-      "The lid only logs a change once the water is still: a fall is a sip, a rise is a refill. That's why topping up or a bumpy walk never touches your count.",
-      "Checked against a lab measuring cylinder in 50 ml steps from empty to full, every reading lands within 10 ml.",
-    ],
-  },
-  {
     id: "display",
     label: "Display",
     highlight: "1.1-inch touchscreen",
     body: [
       "See what's in the bottle and how warm it is at a glance, set today's goal with a tap, and watch the bar fill as you drink.",
       "White on true black is the easiest thing to read in sunlight. The screen stays dark until you tap it and sleeps again four seconds after your last touch, which is a big part of why the battery lasts two weeks.",
-    ],
-  },
-  {
-    id: "battery",
-    label: "Battery",
-    highlight: "14 days per charge",
-    body: [
-      "Charge it once and forget about it for two weeks. The magnetic USB-C cable snaps onto the lid in the right spot every time.",
-      "Most of the day the lid is in deep sleep. It wakes for a moment to take a reading once the water is still, and lights the screen only when you tap it.",
-      "Run from a full charge through a day of 12 screen wakes, 20 sips and 3 refills, over and over, it keeps going for at least 14 days.",
     ],
   },
   {
@@ -67,6 +48,26 @@ export const SPECS = [
       "Rain, sweat, a splash at the gym sink: rinse the lid under the tap, just don't submerge it or put it in the dishwasher.",
       "The board sits behind a compressed silicone gasket, and the charging contacts are sealed pads rather than an open port, so water has no way in.",
       "IPX6 means surviving 100 litres a minute from a 12.5 mm nozzle at 3 metres, for 3 minutes from every angle, and still working afterwards.",
+    ],
+  },
+  {
+    id: "sensor",
+    label: "Sensor",
+    highlight: "Accurate to ±10 ml",
+    body: [
+      "A capacitive strip runs the full height of the inner wall. Water has about 80 times the permittivity of air, so the more of the strip the water covers, the bigger the change it reads. No float, no moving parts, nothing in your water.",
+      "The lid only logs a change once the water is still: a fall is a sip, a rise is a refill. That's why topping up or a bumpy walk never touches your count.",
+      "Checked against a lab measuring cylinder in 50 ml steps from empty to full, every reading lands within 10 ml.",
+    ],
+  },
+  {
+    id: "battery",
+    label: "Battery",
+    highlight: "14 days per charge",
+    body: [
+      "Charge it once and forget about it for two weeks. The magnetic USB-C cable snaps onto the lid in the right spot every time.",
+      "Most of the day the lid is in deep sleep. It wakes for a moment to take a reading once the water is still, and lights the screen only when you tap it.",
+      "Run from a full charge through a day of 12 screen wakes, 20 sips and 3 refills, over and over, it keeps going for at least 14 days.",
     ],
   },
 ] as const;
