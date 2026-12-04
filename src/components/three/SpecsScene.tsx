@@ -117,12 +117,29 @@ function stepRain(
       v3.set(d.x, d.y, d.z),
       q0,
       d.splash
-        ? s3.setScalar(0.022 * fade * size + 1e-4)
-        : s3.set(0.016 * size + 1e-4, 0.055 * size + 1e-4, 0.016 * size + 1e-4),
+        ? s3.setScalar(0.034 * fade * size + 1e-4)
+        : s3.set(0.024 * size + 1e-4, 0.1 * size + 1e-4, 0.024 * size + 1e-4),
     );
     mesh.setMatrixAt(i, m4);
   });
   mesh.instanceMatrix.needsUpdate = true;
+}
+// A soft dark-blue glow (fading to nothing at the edges) for behind the bottle in the rain.
+let storm: THREE.CanvasTexture | null = null;
+function stormTexture() {
+  if (storm) return storm;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, "rgba(16, 52, 78, 1)");
+  grad.addColorStop(0.55, "rgba(16, 52, 78, 0.55)");
+  grad.addColorStop(1, "rgba(16, 52, 78, 0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  storm = new THREE.CanvasTexture(c);
+  storm.colorSpace = THREE.SRGBColorSpace;
+  return storm;
 }
 const m4 = new THREE.Matrix4();
 const q0 = new THREE.Quaternion();
@@ -166,6 +183,7 @@ function OneBottle({ active }: SceneProps) {
   const siblings = useRef<(THREE.Group | null)[]>([]);
   const heat = useRef<THREE.InstancedMesh>(null);
   const rain = useRef<THREE.InstancedMesh>(null);
+  const storm = useRef<THREE.MeshBasicMaterial>(null);
   const explode = useRef(0);
   const st = useRef({
     t: 0,
@@ -222,6 +240,7 @@ function OneBottle({ active }: SceneProps) {
     heat.current!.visible = s.ins > 0.01 || warm;
     if (heat.current!.visible)
       stepHeat(heatParts.current, dt, s.ins, heat.current!);
+    storm.current!.opacity = 0.35 * s.wet; // darkens the page behind the bottle so the drops show
     rain.current!.visible = s.wet > 0.01 || warm;
     if (rain.current!.visible)
       stepRain(drops.current, dt, s.wet, rain.current!);
@@ -289,6 +308,17 @@ function OneBottle({ active }: SceneProps) {
           />
         </group>
       ))}
+      <mesh position={[0, 0.3, -2]}>
+        <planeGeometry args={[5, 5]} />
+        <meshBasicMaterial
+          ref={storm}
+          map={stormTexture()}
+          transparent
+          opacity={0}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
       <instancedMesh
         ref={rain}
         args={[undefined, undefined, DROPS]}
@@ -296,9 +326,9 @@ function OneBottle({ active }: SceneProps) {
       >
         <sphereGeometry args={[1, 10, 8]} />
         <meshPhysicalMaterial
-          color="#a8e4f7"
+          color="#2f8fd0"
           transparent
-          opacity={0.75}
+          opacity={0.9}
           roughness={0}
           clearcoat={1}
           envMapIntensity={2}
