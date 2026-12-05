@@ -24,6 +24,7 @@ export type Order = {
   upi_ref: string | null;
   courier: string | null;
   tracking_url: string | null;
+  telegram_chat: string | null;
   arrives_by: string | Date | null; // a Date when read back from Postgres
   created_at: string | Date;
   updated_at: string | Date;
@@ -136,6 +137,12 @@ export async function nextAutoAdvance() {
     SELECT extract(epoch FROM min(updated_at + make_interval(mins => CASE WHEN status = 'shipped' THEN ${DELIVER_MINUTES - DISPATCH_MINUTES}::int ELSE ${DISPATCH_MINUTES}::int END)) - now()) * 1000 AS ms
     FROM orders WHERE created_at >= ${AUTO_DELIVERY_FROM} AND (status IN ('confirmed', 'packed') OR (status = 'shipped' AND courier IS NULL))`;
   return r.ms == null ? null : Math.max(0, Number(r.ms));
+}
+
+/** Remembers the Telegram chat a customer opened from their order's link. */
+export async function setTelegramChat(id: string, chat: string) {
+  const [o] = await sql`UPDATE orders SET telegram_chat = ${chat} WHERE id = ${id} RETURNING *`;
+  return o as Order | undefined;
 }
 
 export type VariantRow = { id: string; product: string; title: string; color: string; size: string | null; price: number; stock: number; active: boolean };
