@@ -7,14 +7,18 @@ import { Lights } from "./Bottle";
 
 // Big retina/4K screens would otherwise render millions of extra pixels per canvas for no visible gain.
 const MAX_PIXELS = 4_000_000;
+// Phones have 3x screens but laptop-class GPUs at best: start at 1.5x and a smaller budget so scrolling stays smooth.
+const PHONE = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+const START_DPR = PHONE ? 1.5 : 2;
+const BUDGET = PHONE ? 1_500_000 : MAX_PIXELS;
 
 /** Caps resolution to a pixel budget, then steps it down while the device can't hold ~45fps. */
 function AdaptiveDpr() {
   const setDpr = useThree((s) => s.setDpr);
   const { width, height } = useThree((s) => s.size);
-  const cap = useRef(2);
+  const cap = useRef(START_DPR);
   const win = useRef({ t: -1, n: 0 }); // starts at -1 so the first second (shader compile) is ignored
-  const apply = () => setDpr(Math.max(1, Math.min(window.devicePixelRatio, cap.current, Math.sqrt(MAX_PIXELS / (width * height)))));
+  const apply = () => setDpr(Math.max(1, Math.min(window.devicePixelRatio, cap.current, Math.sqrt(BUDGET / (width * height)))));
   useEffect(apply, [width, height]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useFrame((_, dt) => {
@@ -67,7 +71,7 @@ export function SceneCanvas({ children, className = "absolute inset-0", ...props
   return (
     <div ref={ref} className={className}>
       <Canvas
-        dpr={[1, 2]}
+        dpr={[1, START_DPR]}
         gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
         frameloop={inView && ready ? "always" : "never"}
         fallback={<BottleSvg className="mx-auto h-full max-h-[70vh]" />}

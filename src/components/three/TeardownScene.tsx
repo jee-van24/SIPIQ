@@ -52,7 +52,9 @@ function Rig({ progress, children }: { progress: RefObject<number>; children: Re
     cam.current.look.lerp(look, k);
     cam.current.dist += (dist - cam.current.dist) * k;
     const c = cam.current;
-    camera.position.set(c.look.x, c.look.y + 0.15 * c.dist * 0.15, c.look.z + c.dist);
+    // fov is vertical: on a tall phone screen the sides get cut, so back off until the shot is as wide as on a laptop.
+    const d = c.dist * Math.max(1, 0.8 / (camera as THREE.PerspectiveCamera).aspect);
+    camera.position.set(c.look.x, c.look.y + 0.15 * d * 0.15, c.look.z + d);
     camera.lookAt(c.look);
   });
   return <group ref={g}>{children}</group>;

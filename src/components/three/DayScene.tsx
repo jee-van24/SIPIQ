@@ -28,8 +28,8 @@ function Rig({ progress }: { progress: RefObject<number> }) {
   const [shown, setShown] = useState(0);
 
   const bx = portrait ? 0 : Math.min(1.3, halfW - 2.1);
-  const by = portrait ? -0.55 : 0;
-  const scale = portrait ? 0.62 : 1;
+  const by = portrait ? -0.85 : 0; // phones: below the copy, in front of the outlined clock
+  const scale = portrait ? 0.55 : 1;
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30);

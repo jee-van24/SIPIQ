@@ -56,7 +56,7 @@ export function DaySection() {
                   </span>
                 ))}
               </span>
-              <div className="relative mt-40 max-w-md md:mt-0 md:self-center">
+              <div className="relative mt-28 max-w-md md:mt-0 md:self-center">
                 <p className="font-medium text-accent">{d.audience}</p>
                 <h3 className="mt-3 font-display text-5xl font-bold tracking-tight md:text-7xl">{d.title}</h3>
                 <p className="mt-5 text-lg text-muted">{d.body}</p>
