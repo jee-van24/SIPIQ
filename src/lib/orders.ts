@@ -34,6 +34,16 @@ export const payDeadline = (createdAt: string | Date) => new Date(createdAt).get
 /** The payment window as the server sees it right now. */
 export const payWindow = (createdAt: string | Date, now = Date.now()) => ({ now, deadline: payDeadline(createdAt), closed: now > payDeadline(createdAt) });
 
+/**
+ * Test-mode delivery, so the whole email flow can be checked in minutes: a confirmed order is marked dispatched
+ * DISPATCH_MINUTES after it was confirmed, and delivered DELIVER_MINUTES after. Set AUTO_DELIVERY to false to ship by hand.
+ */
+export const AUTO_DELIVERY = true;
+export const DISPATCH_MINUTES = 5;
+export const DELIVER_MINUTES = 10;
+/** Orders placed before test-mode delivery was switched on are shipped by hand, so they get no surprise emails. */
+export const AUTO_DELIVERY_FROM = "2026-12-05T08:30:00Z";
+
 /** A UPI deep link: opens GPay, PhonePe, Paytm etc. with the payee, amount and order id filled in. */
 export function upiLink({ upiId, payee, amount, orderId }: { upiId: string; payee: string; amount: number; orderId: string }) {
   const q = new URLSearchParams({ pa: upiId, pn: payee, am: amount.toFixed(2), cu: "INR", tn: orderId });

@@ -3,6 +3,7 @@ import { refresh, updateTag } from "next/cache";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth/admin";
 import { adminUpdateVariant, cancelOrders, moveOrder, setMessageHandled, setReviewApproved } from "@/lib/db";
+import { startDeliveryTimer } from "@/lib/expire";
 import { notifyCustomer } from "@/lib/notify";
 import { canMove, STATUSES, type Status } from "@/lib/orders";
 
@@ -28,7 +29,10 @@ export async function moveOrderAction(id: string, from: Status, to: Status, _pre
     order = await moveOrder(id, from, to);
   }
   if (!order) return { error: "The order changed in the meantime. Refresh the page." };
-  after(() => notifyCustomer(order));
+  after(async () => {
+    await notifyCustomer(order);
+    if (order.status === "confirmed" || order.status === "packed") await startDeliveryTimer(); // e.g. UPI payment checked
+  });
   refresh();
   return { ok: "Saved. The customer has been emailed." };
 }
