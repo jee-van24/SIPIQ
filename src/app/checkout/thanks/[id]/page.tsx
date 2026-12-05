@@ -8,6 +8,7 @@ import { Page } from "@/components/Page";
 import { Timeline } from "@/components/orders/Timeline";
 import { currentUser } from "@/lib/auth/server";
 import { getFeedback, getOrder, getReview, type Order } from "@/lib/db";
+import { telegramLink } from "@/lib/notify";
 import { formatPrice } from "@/lib/products";
 
 export const metadata: Metadata = { title: "Your order" };
@@ -49,7 +50,12 @@ async function Thanks({ id }: { id: string }) {
   const order = await getOrder(user.id, id);
   if (!order) notFound();
   if (order.status === "awaiting_payment" && !order.upi_ref) redirect(`/checkout/pay/${id}`);
-  const [feedback, review] = await Promise.all([getFeedback(user.id, id), order.status === "delivered" ? getReview(user.id, id) : null]);
+  const wantsTelegram = !order.telegram_chat && order.status !== "delivered" && order.status !== "cancelled";
+  const [feedback, review, tgLink] = await Promise.all([
+    getFeedback(user.id, id),
+    order.status === "delivered" ? getReview(user.id, id) : null,
+    wantsTelegram ? telegramLink(id) : null,
+  ]);
   const cancelled = order.status === "cancelled";
   return (
     <>
@@ -66,6 +72,14 @@ async function Thanks({ id }: { id: string }) {
         <a href={order.tracking_url} target="_blank" rel="noopener noreferrer" className="btn mt-6">
           Track your parcel{order.courier ? ` (${order.courier})` : ""}
         </a>
+      )}
+      {tgLink && (
+        <p className="rise mt-6" style={i(3)}>
+          <a href={tgLink} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+            Get order updates on Telegram
+          </a>
+          <span className="mt-2 block text-sm text-muted">Opens our bot. Press Start and we&apos;ll message you when it&apos;s dispatched and delivered.</span>
+        </p>
       )}
 
       <div className="mt-12 grid gap-6 text-left md:grid-cols-2">

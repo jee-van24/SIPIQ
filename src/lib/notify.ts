@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { brand } from "./brand";
 import type { Order } from "./db";
+import { createHmac } from "node:crypto";
 import { whatsappLink } from "./orders";
 import { formatPrice } from "./products";
 
@@ -18,8 +19,8 @@ async function email(to: string, subject: string, text: string) {
   await mailer.sendMail({ from: `${brand.name} <${user}>`, to, subject, text });
 }
 
-async function telegram(text: string) {
-  const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chat_id } = process.env;
+export async function telegram(text: string, chat_id = process.env.TELEGRAM_CHAT_ID) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token || !chat_id) return console.warn("[notify] Telegram off (no TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID)");
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
@@ -74,7 +75,7 @@ export function notifyCustomer(o: Order) {
   if (o.status === "packed") return Promise.resolve();
   const subject = `Order ${o.id}: ${{ awaiting_payment: "please complete your payment", confirmed: "confirmed", shipped: o.courier ? "shipped" : "dispatched", delivered: "delivered, thank you!", cancelled: "cancelled" }[o.status]}`;
   const body = `Hi ${o.name.split(" ")[0]},\n\n${statusLine(o)}\n\n${items(o)}\n\nTrack your orders: ${SITE_URL}/orders\nQuestions? Reply to this email or write to us at ${SITE_URL}/contact\n\nTeam ${brand.name}`;
-  return settle([email(o.email, subject, body)]);
+  return settle([email(o.email, subject, body), ...(o.telegram_chat ? [telegram(statusLine(o), o.telegram_chat)] : [])]);
 }
 
 /**
@@ -98,4 +99,21 @@ export function notifyOrderPlaced(o: Order) {
     ),
     notifyCustomer(o),
   ]);
+}
+
+/**
+ * Telegram deep link for order updates: t.me/<bot>?start=<order>_<signature>. The signature stops anyone from
+ * subscribing to someone else's order by guessing its number. Null when the bot isn't set up.
+ */
+const sign = (s: string) => createHmac("sha256", process.env.CRON_SECRET ?? "").update(s).digest("hex");
+export const telegramStartCode = (orderId: string) => `${orderId}_${sign(orderId).slice(0, 16)}`;
+/** Secret Telegram sends with each webhook call (hex, as Telegram only allows letters, digits, _ and -). */
+export const telegramWebhookSecret = () => sign("telegram-webhook");
+
+export async function telegramLink(orderId: string) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !process.env.CRON_SECRET) return null;
+  const res = await fetch(`https://api.telegram.org/bot${token}/getMe`).catch(() => null);
+  const bot = res?.ok ? ((await res.json()) as { result: { username: string } }).result.username : null;
+  return bot && `https://t.me/${bot}?start=${telegramStartCode(orderId)}`;
 }

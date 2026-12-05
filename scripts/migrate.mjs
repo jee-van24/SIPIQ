@@ -72,6 +72,7 @@ await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS upi_ref text`;
 await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier text`;
 await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_url text`;
 await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now()`;
+await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS telegram_chat text`; // customer opted in to Telegram updates
 await sql`CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status, created_at DESC)`;
 
 /* ---------- landing page ---------- */
