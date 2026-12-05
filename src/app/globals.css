@@ -69,6 +69,13 @@
   --color-water: #7cc7d8;
 }
 
+/* Everything is sized in rem, so growing the root size scales text, spacing and widths together: the layout seen at
+   1440px (16px root) keeps its proportions on bigger monitors. Media queries still use the browser's 16px, so
+   breakpoints don't move. 100% floor keeps phones and laptops as designed and respects the user's font setting. */
+html {
+  font-size: clamp(100%, 100vw / 90, 200%);
+}
+
 body {
   @apply bg-bg text-fg font-sans;
 }
