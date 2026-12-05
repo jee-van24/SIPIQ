@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { brand } from "./brand";
 import type { Order } from "./db";
+import { whatsappLink } from "./orders";
 import { formatPrice } from "./products";
 
 // Free channels only: Gmail SMTP (500 emails/day) for email, a Telegram bot for owner alerts.
@@ -57,9 +58,10 @@ export function statusLine(o: Order) {
     case "packed":
       return `Your ${brand.name} order ${o.id} is packed and will ship soon.`;
     case "shipped":
+      if (!o.courier) return `Good news: your ${brand.name} order ${o.id} has been dispatched and is on its way to you.`;
       return `Your ${brand.name} order ${o.id} has shipped${o.courier ? ` with ${o.courier}` : ""}${o.arrives_by ? ` and should arrive by ${longDate(o.arrives_by)}` : ""}.${o.tracking_url ? ` Track it: ${o.tracking_url}` : ""}`;
     case "delivered":
-      return `Your ${brand.name} order ${o.id} has been delivered. Enjoy! We'd love a review: ${SITE_URL}/orders`;
+      return `Your ${brand.name} order ${o.id} has been delivered. Thank you for choosing ${brand.name}, we hope it keeps you sipping all day! If you have a minute, we'd love a review: ${SITE_URL}/orders`;
     case "cancelled":
       return `Your ${brand.name} order ${o.id} has been cancelled.${
         o.payment !== "upi" ? "" : o.upi_ref ? " Your payment will be refunded to the same UPI account." : " We didn't receive a UPI reference in time. If you did pay, reply to this email with your UPI reference and we'll refund it or restore your order."
@@ -70,9 +72,20 @@ export function statusLine(o: Order) {
 /** Emails the customer about the order's current status (nothing for "packed"). */
 export function notifyCustomer(o: Order) {
   if (o.status === "packed") return Promise.resolve();
-  const subject = `Order ${o.id}: ${{ awaiting_payment: "please complete your payment", confirmed: "confirmed", shipped: "shipped", delivered: "delivered", cancelled: "cancelled" }[o.status]}`;
+  const subject = `Order ${o.id}: ${{ awaiting_payment: "please complete your payment", confirmed: "confirmed", shipped: o.courier ? "shipped" : "dispatched", delivered: "delivered, thank you!", cancelled: "cancelled" }[o.status]}`;
   const body = `Hi ${o.name.split(" ")[0]},\n\n${statusLine(o)}\n\n${items(o)}\n\nTrack your orders: ${SITE_URL}/orders\nQuestions? Reply to this email or write to us at ${SITE_URL}/contact\n\nTeam ${brand.name}`;
   return settle([email(o.email, subject, body)]);
+}
+
+/**
+ * A status change made automatically (test-mode delivery): email the customer, and send the owner a Telegram message
+ * with a one-tap WhatsApp link to the customer's number. Texting a number automatically needs a paid SMS/WhatsApp API.
+ */
+export function notifyStatusChange(o: Order) {
+  return Promise.all([
+    notifyCustomer(o),
+    alertOwner(`📦 ${o.id} is now ${o.status}`, `Tap to send ${o.name.split(" ")[0]} the update on WhatsApp:\n${whatsappLink(o.phone, statusLine(o))}`),
+  ]);
 }
 
 /** New order: alert the owner and email the customer. */

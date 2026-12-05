@@ -1,6 +1,6 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
-import { PAY_MINUTES, type Payment, type Status } from "./orders";
+import { AUTO_DELIVERY_FROM, DELIVER_MINUTES, DISPATCH_MINUTES, PAY_MINUTES, type Payment, type Status } from "./orders";
 
 // Neon Postgres (free tier). Tables are created by scripts/migrate.mjs.
 export const sql = neon(process.env.DATABASE_URL!);
@@ -115,6 +115,27 @@ export async function cancelOrders(id: string | null) {
       UPDATE variants v SET stock = v.stock + back.n FROM back WHERE v.id = back.id
     )
     SELECT * FROM c`) as Order[];
+}
+
+/**
+ * Test-mode delivery (AUTO_DELIVERY): moves every order that is due one step, confirmed/packed → shipped → delivered.
+ * The status check in WHERE makes it safe to run from many places at once: each order moves (and is emailed) once.
+ */
+export async function autoAdvanceOrders() {
+  return (await sql`
+    UPDATE orders SET status = CASE WHEN status = 'shipped' THEN 'delivered' ELSE 'shipped' END, updated_at = now()
+    WHERE created_at >= ${AUTO_DELIVERY_FROM}
+      AND ((status IN ('confirmed', 'packed') AND updated_at <= now() - make_interval(mins => ${DISPATCH_MINUTES}))
+        OR (status = 'shipped' AND courier IS NULL AND updated_at <= now() - make_interval(mins => ${DELIVER_MINUTES - DISPATCH_MINUTES})))
+    RETURNING *`) as Order[];
+}
+
+/** Milliseconds until the next order is due to move, or null if none is waiting. */
+export async function nextAutoAdvance() {
+  const [r] = await sql`
+    SELECT extract(epoch FROM min(updated_at + make_interval(mins => CASE WHEN status = 'shipped' THEN ${DELIVER_MINUTES - DISPATCH_MINUTES}::int ELSE ${DISPATCH_MINUTES}::int END)) - now()) * 1000 AS ms
+    FROM orders WHERE created_at >= ${AUTO_DELIVERY_FROM} AND (status IN ('confirmed', 'packed') OR (status = 'shipped' AND courier IS NULL))`;
+  return r.ms == null ? null : Math.max(0, Number(r.ms));
 }
 
 export type VariantRow = { id: string; product: string; title: string; color: string; size: string | null; price: number; stock: number; active: boolean };

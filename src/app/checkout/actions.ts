@@ -8,7 +8,7 @@ import { currentUser } from "@/lib/auth/server";
 import { CART_COOKIE } from "@/lib/cart";
 import { getCart } from "@/lib/catalog";
 import { createOrder, lowStock, saveFeedback, setUpiRef, type Order } from "@/lib/db";
-import { expireUnpaid } from "@/lib/expire";
+import { expireUnpaid, startDeliveryTimer } from "@/lib/expire";
 import { alertOwner, notifyOrderPlaced, SITE_URL } from "@/lib/notify";
 import { discountFor, normalizeCode } from "@/lib/offer";
 import { isUtr, type Payment } from "@/lib/orders";
@@ -68,6 +68,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
   // Alerts go out after the response, so the customer reaches the thank-you page straight away.
   after(async () => {
     await notifyOrderPlaced(order);
+    if (order.status === "confirmed") await startDeliveryTimer(); // cash on delivery: the dispatch clock starts now
     const low = await lowStock(cart.lines.map((l) => l.id));
     if (low.length)
       await alertOwner("⚠️ Low stock", `${low.map((v) => `${v.title} (${variantLabel(v.color, v.size)}): ${v.stock} left`).join("\n")}\n\n${SITE_URL}/admin/products`);
