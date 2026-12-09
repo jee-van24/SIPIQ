@@ -52,7 +52,7 @@ export const SPECS = [
     label: "Sensor",
     highlight: "Accurate to ±10 ml",
     body: [
-      "A capacitive strip runs the full height of the inner wall. Water has about 80 times the permittivity of air, so the more of the strip the water covers, the bigger the change it reads. No float, no moving parts, nothing in your water.",
+      "A capacitive strip runs the full height of the inner wall. Water changes the strip's reading about 80 times more than air does, so the more of the strip the water covers, the bigger the change. No float, no moving parts, nothing in your water.",
       "The lid only logs a change once the water is still: a fall is a sip, a rise is a refill. That's why topping up or a bumpy walk never touches your count.",
     ],
   },

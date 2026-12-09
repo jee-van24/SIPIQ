@@ -3,8 +3,8 @@
 export const colorways = [
   { id: "glacier", name: "Glacier", hex: "#2fb59c", accent: "#087a67", ink: "#0c2723" },
   { id: "lilac", name: "Lilac", hex: "#a98ee6", accent: "#6d4fc2", ink: "#2a1f45" },
-  { id: "blush", name: "Blush", hex: "#f2a3b8", accent: "#c2416a", ink: "#3d1a26" },
-  { id: "sage", name: "Sage", hex: "#8dbe67", accent: "#557f36", ink: "#22301a" },
+  { id: "blush", name: "Blush", hex: "#f2a3b8", accent: "#b53a62", ink: "#3d1a26" },
+  { id: "sage", name: "Sage", hex: "#8dbe67", accent: "#4b7330", ink: "#22301a" },
 ] as const;
 
 export type Colorway = (typeof colorways)[number];

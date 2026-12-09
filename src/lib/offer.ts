@@ -22,9 +22,3 @@ export function discountLines(subtotal: number, code?: string | null, now = Date
 }
 /** Total rupees off a subtotal. */
 export const discountFor = (subtotal: number, now = Date.now(), code?: string | null) => discountLines(subtotal, code, now).reduce((sum, l) => sum + l.amount, 0);
-/** "3d 04h 12m 09s" until the offer ends. */
-export function timeLeft(ms: number) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${Math.floor(s / 86400)}d ${p(Math.floor(s / 3600) % 24)}h ${p(Math.floor(s / 60) % 60)}m ${p(s % 60)}s`;
-}
