@@ -13,7 +13,7 @@ export function OfferPrice({ price }: { price: number }) {
   return (
     <>
       {formatPrice(price - Math.floor((price * OFFER.percent) / 100))}{" "}
-      <s className="font-normal opacity-60">
+      <s className="text-[0.9em] font-normal">
         <span className="sr-only">was </span>
         {formatPrice(price)}
       </s>

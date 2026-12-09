@@ -52,7 +52,7 @@ export function HeroHeadline({ bottomId }: { bottomId: string }) {
       ref={ref}
       className="flex flex-col items-start font-display text-[clamp(2.75rem,7vw,9rem)] leading-[0.95] font-extrabold tracking-[-0.04em] whitespace-nowrap md:flex-row md:items-baseline md:justify-between"
     >
-      <span className="motion-safe:animate-split-left">Every sip</span>
+      <span className="motion-safe:animate-split-left">Every sip</span>{" "}
       <span className="motion-safe:animate-split-right">accounted for.</span>
     </h1>
   );

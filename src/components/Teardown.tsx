@@ -6,17 +6,18 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /*
  * One short line per part, shown while the camera is on it (scroll progress, matching SHOTS in TeardownScene).
- * A mood, not a spec sheet: the details live in the specs section further down.
+ * Each says plainly what the part does; the specs section further down has the how.
+ * The last line waits until the parts are home (they finish at 0.9, see `back` in three/shared.ts).
  */
 const LINES: { from: number; to: number; text: string }[] = [
   { from: 0, to: 0.09, text: "Let's open it up." },
-  { from: 0.1, to: 0.2, text: "It starts at the top." },
-  { from: 0.2, to: 0.29, text: "A face that wakes when you do." },
-  { from: 0.29, to: 0.38, text: "A quiet little brain." },
-  { from: 0.38, to: 0.5, text: "Two weeks of heartbeat." },
-  { from: 0.5, to: 0.64, text: "Heat stays out. Cold stays in." },
-  { from: 0.64, to: 0.8, text: "Level drops: a sip. Level rises: a refill." },
-  { from: 0.86, to: 1.01, text: "Back in one piece." },
+  { from: 0.1, to: 0.2, text: "Everything smart lives in the lid." },
+  { from: 0.2, to: 0.29, text: "A screen that stays dark until you tap it." },
+  { from: 0.29, to: 0.38, text: "A chip that logs each sip. No phone needed." },
+  { from: 0.38, to: 0.5, text: "14 days on one charge." },
+  { from: 0.5, to: 0.64, text: "A vacuum between two steel walls: 24 h cold, 12 h hot." },
+  { from: 0.64, to: 0.9, text: "Level drops: a sip. Level rises: a refill." },
+  { from: 0.9, to: 1.01, text: "Back in one piece." },
 ];
 const FADE = 0.025; // share of the section's scroll a line takes to fade in or out
 
@@ -57,9 +58,14 @@ export function Teardown() {
   }, []);
 
   return (
-    <section ref={section} id="inside" className="relative h-[420vh]" aria-label="The bottle taken apart, part by part">
+    <section ref={section} id="inside" className="relative h-[300vh]" aria-labelledby="inside-heading">
+      <h2 id="inside-heading" className="sr-only">
+        Inside the bottle, part by part
+      </h2>
       <div className="sticky top-0 h-svh overflow-hidden">
         <TeardownScene progress={progress} />
+        {/* Wash behind the captions so a part passing underneath never runs through the words. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[45svh] bg-linear-to-t from-bg/85 via-bg/50 to-transparent" />
         <div className="pointer-events-none absolute inset-x-6 bottom-[10svh] md:inset-x-12 md:bottom-[14svh]">
           {LINES.map((l, i) => (
             <p
@@ -67,7 +73,7 @@ export function Teardown() {
               ref={(el) => void (lines.current[i] = el)}
               className="absolute bottom-0 left-0 max-w-md font-display text-3xl font-bold tracking-tight text-balance opacity-0 md:text-5xl"
             >
-              <span className="mb-3 block text-sm font-medium tracking-[0.2em] text-accent">{String(i + 1).padStart(2, "0")}</span>
+              <span className="mb-3 block text-sm font-medium tracking-[0.2em] text-accent">{String(i + 1).padStart(2, "0")} / {String(LINES.length).padStart(2, "0")}</span>
               {l.text}
             </p>
           ))}

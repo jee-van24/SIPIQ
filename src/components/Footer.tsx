@@ -16,7 +16,6 @@ export function Footer() {
         <SignupForm />
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-3">
           <Link href="/shop" className="link">Shop</Link>
-          <Link href="/#stores" className="link">Stores</Link>
           <Link href="/contact" className="link">Contact &amp; grievances</Link>
           <Link href="/shipping" className="link">Shipping</Link>
           <Link href="/refunds" className="link">30-day returns</Link>
