@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SpecsScene } from "./three";
 import { SPECS } from "@/lib/specs";
 
@@ -8,7 +8,7 @@ import { SPECS } from "@/lib/specs";
  * Spec chapter: one big 3D bottle stays pinned while each spec's section scrolls past, and changes to tell the one
  * crossing mid-screen. After the last spec an outro puts the bottle back together.
  */
-export function SpecsSection({ sizes }: { sizes?: ReactNode }) {
+export function SpecsSection() {
   const [active, setActive] = useState(0);
   const items = useRef<(HTMLElement | null)[]>([]);
   useEffect(() => {
@@ -19,9 +19,7 @@ export function SpecsSection({ sizes }: { sizes?: ReactNode }) {
             e.isIntersecting &&
             setActive(Number((e.target as HTMLElement).dataset.index)),
         ),
-      // A thin band across the middle of the viewport. On phones the pinned 3D panel covers the top half,
-      // so the band sits lower: a spec turns active only once its heading is clear of the panel.
-      { rootMargin: matchMedia("(min-width: 48rem)").matches ? "-45% 0px -45% 0px" : "-68% 0px -22% 0px" },
+      { rootMargin: "-45% 0px -45% 0px" }, // a thin band across the middle of the viewport
     );
     items.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
@@ -40,7 +38,7 @@ export function SpecsSection({ sizes }: { sizes?: ReactNode }) {
         The details
       </h2>
       <div className="mt-8 grid md:grid-cols-2 md:gap-12 [&>*]:min-w-0">
-        <div className="sticky top-16 z-10 h-[36svh] bg-bg max-md:[mask-image:linear-gradient(to_bottom,black_82%,transparent)] md:h-[calc(100svh-4rem)] md:self-start md:bg-transparent">
+        <div className="sticky top-16 z-10 h-[42svh] bg-bg md:h-[calc(100svh-4rem)] md:self-start md:bg-transparent">
           <SpecsScene active={active} />
         </div>
         <div>
@@ -66,7 +64,6 @@ export function SpecsSection({ sizes }: { sizes?: ReactNode }) {
                   {para}
                 </p>
               ))}
-              {s.id === "capacity" && sizes}
             </article>
           ))}
           <article

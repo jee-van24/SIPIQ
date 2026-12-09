@@ -28,7 +28,7 @@ function Rig({ progress }: { progress: RefObject<number> }) {
   const [shown, setShown] = useState(0);
 
   const bx = portrait ? 0 : Math.min(1.3, halfW - 2.1);
-  const by = portrait ? -1.05 : 0; // phones: below the copy, in front of the outlined clock
+  const by = portrait ? -0.85 : 0; // phones: below the copy, in front of the outlined clock
   const scale = portrait ? 0.55 : 1;
 
   useFrame((_, rawDt) => {
@@ -48,7 +48,7 @@ function Rig({ progress }: { progress: RefObject<number> }) {
     b.position.set(bx, by + hop * 0.7 * scale, 0);
     b.rotation.set(flips * Math.PI * 2, s.t * 0.35 + pointer.x * 0.3, 0);
     b.scale.setScalar(scale);
-    shadow.current!.position.set(bx, by + FLOOR * scale, 0); // at the bottle's foot, wherever the layout puts it
+    shadow.current!.position.set(bx, FLOOR * scale + by * 0.2, 0);
     shadow.current!.scale.setScalar(scale * (1 - hop * 0.45));
 
     const i = Math.round(s.seg);

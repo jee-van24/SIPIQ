@@ -23,7 +23,7 @@ const SHOTS: { at: number; look: [number, number, number]; dist: number }[] = [
   { at: 0.56, look: [0, 0.2, 0], dist: 5.4 }, // vacuum walls swing open
   { at: 0.7, look: [0, 0, 0], dist: 2.9 }, // level sensor inside
   { at: 0.76, look: [0, 0, 0], dist: 2.9 },
-  { at: 0.9, look: [0, 0.1, 0], dist: 6.6 }, // back together
+  { at: 0.92, look: [0, 0.1, 0], dist: 6.6 }, // back together
   { at: 1, look: [0, 0.1, 0], dist: 6.6 },
 ];
 const look = new THREE.Vector3();
