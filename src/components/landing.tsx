@@ -3,15 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ColorwayPicker } from "./ColorwayPicker";
 import { HeroHeadline } from "./HeroHeadline";
-import { MobileBuyBar } from "./MobileBuyBar";
-import { OfferPrice } from "./OfferPrice";
-import { HeroScene } from "./three";
+import { Reveal } from "./Reveal";
+import { HeroScene, SizesScene } from "./three";
 import { brand } from "@/lib/brand";
+import { formatPrice } from "@/lib/products";
 import { getProduct } from "@/lib/catalog";
 import { listReviews } from "@/lib/db";
-
-// Said beside every Buy button: the checkout works, but it only ever makes test orders.
-const CONCEPT_NOTE = `${brand.product} is a design concept: orders are test orders and nothing ships.`;
+import { stores } from "@/content/stores";
 
 const wrap = "mx-auto max-w-6xl px-6";
 const h2 = "font-display text-4xl font-bold tracking-tight md:text-6xl";
@@ -19,8 +17,7 @@ const h2 = "font-display text-4xl font-bold tracking-tight md:text-6xl";
 export async function Hero() {
   const bottle = await getProduct("sipiq");
   return (
-    // Fills the screen below the header (4rem) and the offer bar (2.25rem), so the buy row is above the fold.
-    <section className="relative h-[calc(100svh-6.25rem)] min-h-[640px] overflow-hidden">
+    <section className="relative h-[calc(100svh-4rem)] min-h-[640px] overflow-hidden">
       <HeroScene />
 
       {/* Headline spans the full width around the bottle; the overlay ignores the pointer so the 3D scene stays interactive. */}
@@ -37,15 +34,7 @@ export async function Hero() {
               className="btn px-7 py-4"
             >
               Buy {brand.product}
-              {bottle && (
-                <>
-                  , <OfferPrice price={bottle.price} />
-                </>
-              )}
-            </Link>
-            <p className="text-sm text-muted">{CONCEPT_NOTE}</p>
-            <Link href="#specs" className="link text-sm sm:hidden">
-              Skip the tour and see the details
+              {bottle && `, ${formatPrice(bottle.price)}`}
             </Link>
           </div>
           <div className="pointer-events-auto">
@@ -58,65 +47,153 @@ export async function Hero() {
   );
 }
 
-export async function BuyBar() {
-  const bottle = await getProduct("sipiq");
-  return bottle ? <MobileBuyBar price={bottle.price} /> : null;
-}
+const benefits = [
+  ["Healthier by habit", "Small, steady sips add up. A daily goal on the lid turns drinking enough water into something you stop having to think about."],
+  ["Hot or cold, all day", "24 hours cold, 12 hours hot. One bottle for your morning coffee and your evening workout."],
+  ["Goes where you go", "A leak-proof lid and sizes that fit a cup holder, a bike cage or a gym bag."],
+  ["Charge twice a month", "Up to 14 days on a charge. Snap on the magnetic USB-C cable and you're set."],
+];
 
-/** Each size and its price, shown inside the Capacity spec. */
-export async function SizePrices() {
+export async function WhySipiq() {
   const bottle = await getProduct("sipiq");
   return (
-    <ul className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-      {bottle?.sizes?.map((s) => (
-        <li key={s.label}>
-          <p className="font-semibold">{s.label}</p>
-          <p className="text-muted">
-            <OfferPrice price={s.price} />
-          </p>
+    <section id="why" className={`${wrap} py-24`}>
+      <h2 className={h2}>Built for how you live.</h2>
+      <div className="mt-14 grid items-center gap-14 md:grid-cols-2 [&>*]:min-w-0">
+        <ul className="space-y-9">
+          {benefits.map(([title, body], i) => (
+            <li key={title}>
+              <Reveal delay={i * 140}>
+                <h3 className="font-display text-2xl font-semibold">{title}</h3>
+                <p className="mt-2 max-w-md text-muted">{body}</p>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <SizesScene />
+          <ul className="grid grid-cols-3 text-center">
+            {bottle?.sizes?.map((s) => (
+              <li key={s.label}>
+                <p className="font-semibold">{s.label}</p>
+                <p className="text-sm text-muted">{formatPrice(s.price)}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 text-center">
+            <Link href="/shop/sipiq" className="btn px-7 py-4">
+              Choose your size
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// An endless right-to-left strip of review cards; the second run is a copy so the loop has no seam.
+function ReviewStrip({ reviews, stars }: { reviews: Awaited<ReturnType<typeof listReviews>>; stars: (n: number) => ReactNode }) {
+  const cards = Array.from({ length: Math.ceil(6 / reviews.length) }, () => reviews).flat(); // enough cards to fill a wide screen
+  const run = (copy: number) => (
+    <ul aria-hidden={copy > 0} className="flex shrink-0 gap-6 pr-6">
+      {cards.map((r, i) => (
+        <li key={i} className="w-80 shrink-0">
+          <figure className="card flex h-full flex-col p-7">
+            {stars(r.rating)}
+            {r.body && <blockquote className="mt-3 font-display text-lg leading-snug">“{r.body}”</blockquote>}
+            <figcaption className="mt-auto pt-5 text-sm text-muted">
+              <span className="font-medium text-fg">{r.name.split(" ")[0]}</span> · Verified buyer ·{" "}
+              {new Date(r.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+            </figcaption>
+          </figure>
         </li>
       ))}
     </ul>
   );
+  return (
+    <div className="mt-12 overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+      <div className="marquee flex w-max items-stretch" style={{ animationDuration: `${cards.length * 7}s` }}>
+        {run(0)}
+        {run(1)}
+      </div>
+    </div>
+  );
 }
 
-const MIN_REVIEWS = 5; // below this the section stays hidden: a handful of test reviews isn't evidence of anything
-
-// Approved reviews (moderated in /admin/reviews). Only delivered orders can be reviewed, and SIPIQ is a concept, so every order is a test order.
+// Approved customer reviews (moderated in /admin/reviews). Only delivered orders can be reviewed, so every one is from a real buyer.
 export async function Reviews() {
   "use cache";
   cacheLife("hours");
   cacheTag("reviews");
   const all = await listReviews(true);
-  if (all.length < MIN_REVIEWS) return null;
-  const avg = all.reduce((sum, r) => sum + r.rating, 0) / all.length;
-  // Empty stars are outlines, so a 1-star review can't pass for a 5-star one at a glance.
+  const avg = all.length ? all.reduce((sum, r) => sum + r.rating, 0) / all.length : 0;
   const stars = (n: number) => (
-    <span role="img" aria-label={`${n} out of 5 stars`} className="text-accent">
+    <span aria-label={`${n} out of 5 stars`} className="text-accent">
       {"★".repeat(n)}
-      {"☆".repeat(5 - n)}
+      <span className="text-muted">{"★".repeat(5 - n)}</span>
     </span>
   );
   return (
-    <section id="reviews" className={`${wrap} scroll-mt-20 py-24`}>
-      <h2 className={h2}>Reviews from test orders</h2>
-      <p className="mt-4 flex flex-wrap items-baseline gap-3 text-lg text-muted">
-        <span className="font-display text-4xl font-bold text-fg">{all.length}</span>
-        <span>reviews from test orders, averaging</span>
-        <span className="font-semibold text-fg">{avg.toFixed(1)}</span>
-        {stars(Math.round(avg))}
-      </p>
-      <ul className="mt-12 grid gap-6 md:grid-cols-3">
-        {all.slice(0, 6).map((r) => (
-          <li key={r.order_id}>
-            <figure className="card flex h-full flex-col p-7">
-              {stars(r.rating)}
-              {r.body && <blockquote className="mt-3 font-display text-lg leading-snug">“{r.body}”</blockquote>}
-              <figcaption className="mt-auto pt-5 text-sm text-muted">
-                <span className="font-medium text-fg">{r.name.split(" ")[0]}</span> · Test order ·{" "}
-                {new Date(r.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
-              </figcaption>
-            </figure>
+    <section id="reviews" className="scroll-mt-20 py-24">
+      <div className={wrap}>
+        <h2 className={h2}>What customers say</h2>
+        {all.length ? (
+          <p className="mt-4 flex flex-wrap items-baseline gap-3 text-lg text-muted">
+            <span className="font-display text-4xl font-bold text-fg">{all.length}</span>
+            <span>{all.length === 1 ? "customer has" : "customers have"} reviewed {brand.product}, averaging</span>
+            <span className="font-semibold text-fg">{avg.toFixed(1)}</span>
+            {stars(Math.round(avg))}
+          </p>
+        ) : (
+          <p className="mt-4 text-lg text-muted">Be the first to review {brand.product}.</p>
+        )}
+      </div>
+      {all.length > 0 && <ReviewStrip reviews={all.slice(0, 20)} stars={stars} />}
+    </section>
+  );
+}
+
+export function Stores() {
+  // Two identical runs (each long enough to fill a wide screen) slide left by one run's width, so the loop has no seam.
+  const run = (copy: number) => (
+    <ul aria-hidden={copy > 0} className="flex shrink-0 items-center">
+      {[...stores, ...stores].map((s, i) => (
+        <li key={i} className="flex items-center">
+          <span className="px-8 font-display text-6xl font-bold tracking-tight md:px-14 md:text-8xl">{s.city}</span>
+          <span className="ripple relative size-3 rounded-full bg-accent" />
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section id="stores" className="scroll-mt-20 py-24">
+      <div className={wrap}>
+        <h2 className={h2}>Our stores</h2>
+        <p className="mt-4 max-w-xl text-lg text-muted">
+          Feel the weight, twist the lid and see every colourway side by side at a {brand.name} store.
+        </p>
+      </div>
+      <div className="mt-14 overflow-hidden py-4 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+        <div className="marquee flex w-max">
+          {run(0)}
+          {run(1)}
+        </div>
+      </div>
+      <ul className={`${wrap} mt-14 grid gap-6 md:grid-cols-3`}>
+        {stores.map((s, i) => (
+          <li key={s.city}>
+            <Reveal delay={i * 140}>
+              <article className="card flex h-full flex-col p-7">
+                <h3 className="font-display text-3xl font-bold tracking-tight">{s.city}</h3>
+                <p className="mt-2">{s.area}</p>
+                <p className="mt-1 text-sm text-muted">{s.hours}</p>
+                {s.maps && (
+                  <a href={s.maps} target="_blank" rel="noreferrer" className="mt-6 self-start font-medium text-accent underline-offset-4 hover:underline">
+                    Get directions
+                  </a>
+                )}
+              </article>
+            </Reveal>
           </li>
         ))}
       </ul>
@@ -125,30 +202,30 @@ export async function Reviews() {
 }
 
 const faqs: [string, ReactNode][] = [
-  [
-    `Is ${brand.product} real? Can I buy one?`,
-    `Not yet. ${brand.product} is a design concept: the bottle, its specs and its prices were made for this site, and no bottles are made or shipped. You can place a test order to see how buying would work, but nothing arrives.`,
-  ],
-  ["How does it know what I drank?", "A level sensor inside the bottle measures what's in it. Every drop in level is logged as a sip, whatever the drink, and a rise is logged as a refill."],
+  ["How does it know what I drank?", "A level sensor inside the bottle measures the water. Every drop in level is logged as drinking, and a rise is logged as a refill."],
   ["Can I put hot drinks in it?", "Yes. The vacuum-insulated body keeps drinks hot for up to 12 hours or cold for up to 24."],
   ["How long does the battery last?", "Up to 14 days per charge with the magnetic USB-C cable."],
   ["Is it dishwasher safe?", "The steel body is. Hand-wash the smart lid."],
   [
-    "What would shipping and returns be?",
+    "What is the 30-day trial?",
     <>
-      Free shipping across India and a 30-day trial: if it isn&apos;t for you, return it for a full refund. Test orders
-      go through the same steps under My orders. The{" "}
-      <Link href="/shipping" className="underline">
-        shipping
-      </Link>{" "}
-      and{" "}
+      Use it for 30 days. If it isn&apos;t for you, start a return from your order and get a full refund. See the{" "}
       <Link href="/refunds" className="underline">
-        refund
-      </Link>{" "}
-      policies have the details.
+        refund policy
+      </Link>
+      .
     </>,
   ],
-  ["Is there a store I can visit?", "No. If it's ever made, Bengaluru, Mumbai and Delhi would get a store first."],
+  [
+    "When will it arrive?",
+    <>
+      We ship free across India. Delivery times and tracking are in the{" "}
+      <Link href="/shipping" className="underline">
+        shipping policy
+      </Link>
+      , and your shipping email has the courier&apos;s tracking link. You can also follow every order under My orders.
+    </>,
+  ],
 ];
 
 export function Faq() {
@@ -157,11 +234,11 @@ export function Faq() {
       <h2 className={h2}>Questions</h2>
       <div className="mt-12 divide-y divide-border border-y border-border">
         {faqs.map(([q, a]) => (
-          <details key={q} className="group">
-            <summary className="flex cursor-pointer list-none justify-between gap-4 py-5 text-lg font-medium">
+          <details key={q} className="group py-5">
+            <summary className="flex cursor-pointer list-none justify-between gap-4 text-lg font-medium">
               {q} <span className="text-muted transition-transform group-open:rotate-45">+</span>
             </summary>
-            <p className="max-w-2xl pb-5 text-muted">{a}</p>
+            <p className="mt-3 max-w-2xl text-muted">{a}</p>
           </details>
         ))}
       </div>
@@ -169,21 +246,15 @@ export function Faq() {
   );
 }
 
-export async function Cta() {
-  const bottle = await getProduct("sipiq");
+export function Cta() {
   return (
-    <section id="cta" className={`${wrap} py-24`}>
+    <section className={`${wrap} py-24`}>
       <div className="rounded-card bg-accent px-8 py-20 text-center text-accent-fg">
-        <h2 className={`${h2} text-balance`}>Drink more without thinking about it.</h2>
-        <Link href="/shop/sipiq" className="btn mt-10 bg-accent-fg px-7 py-4 text-accent">
-          Buy {brand.product}
-          {bottle && (
-            <>
-              , <OfferPrice price={bottle.price} />
-            </>
-          )}
+        <h2 className={h2}>Drink more without thinking about it.</h2>
+        <p className="mx-auto mt-4 max-w-md opacity-80">Free shipping across India and 30-day free returns on {brand.product}.</p>
+        <Link href="/shop" className="btn mt-10 bg-accent-fg px-7 py-4 text-accent">
+          Shop the bottle
         </Link>
-        <p className="mx-auto mt-4 max-w-md text-sm">{CONCEPT_NOTE}</p>
       </div>
     </section>
   );

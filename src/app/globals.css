@@ -53,7 +53,7 @@
   --color-muted: #85606b;
   --color-surface: #f5dde3;
   --color-border: #ecc6d0;
-  --color-accent: #b53a62;
+  --color-accent: #c2416a;
   --color-accent-fg: #ffffff;
   --color-water: #8fd0ea;
 }
@@ -64,7 +64,7 @@
   --color-muted: #5b6a4f;
   --color-surface: #dde6cb;
   --color-border: #c7d3b0;
-  --color-accent: #4b7330;
+  --color-accent: #557f36;
   --color-accent-fg: #ffffff;
   --color-water: #7cc7d8;
 }
@@ -78,11 +78,6 @@ html {
 
 body {
   @apply bg-bg text-fg font-sans;
-}
-
-/* No single word stranded on the last line of a paragraph. */
-p {
-  text-wrap: pretty;
 }
 
 /* Smooth hand-off when the colorway changes. :where() keeps specificity at zero so component transitions still win. */
@@ -322,3 +317,29 @@ summary {
   .caustics-layer-b { animation: caustics-drift-b 95s linear infinite alternate; }
 }
 
+/* A ring that spreads from a store's dot like a drop hitting water. */
+@media (prefers-reduced-motion: no-preference) {
+  .ripple::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid var(--color-accent);
+    animation: ripple 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee {
+    animation: marquee 28s linear infinite;
+  }
+  .marquee:hover {
+    animation-play-state: paused;
+  }
+}
+@keyframes marquee {
+  to { translate: -50% 0; }
+}
+@keyframes ripple {
+  from { scale: 1; opacity: 0.8; }
+  to { scale: 3.5; opacity: 0; }
+}

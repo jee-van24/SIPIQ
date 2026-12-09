@@ -76,7 +76,7 @@ export const ease = (dt: number, speed: number) => 1 - Math.exp(-dt * speed);
 // Slight overshoot so parts "pop" out and settle instead of sliding linearly.
 const backOut = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
-// Teardown timeline: scroll progress s (0..1) → how far each part has moved out. Everything returns home from s=0.78 and is whole by 0.9.
+// Teardown timeline: scroll progress s (0..1) → how far each part has moved out. Everything returns home from s=0.8.
 export const WINDOWS = {
   lid: [0.08, 0.18],
   screen: [0.16, 0.28],
@@ -87,7 +87,7 @@ export const WINDOWS = {
   base: [0.5, 0.6],
 } as const;
 export type Part = keyof typeof WINDOWS;
-const back = (s: number) => 1 - smooth(0.78, 0.9, s);
+const back = (s: number) => 1 - smooth(0.8, 0.95, s);
 export const partAmount = (part: Part, s: number) => {
   const [a, b] = WINDOWS[part];
   return backOut(clamp01((s - a) / (b - a))) * back(s);

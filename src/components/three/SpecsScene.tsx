@@ -11,21 +11,20 @@ import { pointer } from "@/lib/pointer";
 import { SPECS, type SpecId } from "@/lib/specs";
 
 /*
- * One big bottle tells every spec, always closed: the teardown above already takes it apart, so here each spec shows
- * what you'd see from the outside. Each pose is how close the camera is and where it looks; the sensor and battery
- * push in on the lid screen, where the sip count and the days left are read.
+ * One big bottle tells every spec. Each spec is a pose: how far the bottle is taken apart (the teardown timeline,
+ * 0 = whole), how close the camera is and where it looks. Moving between poses runs the teardown forwards or
+ * backwards, so the bottle opens up for the sensor and battery and puts itself back together for the outro.
  */
-type Pose = { zoom: number; x: number; y: number; turn: number };
-const LID: Pose = { zoom: 2.6, x: 0, y: -2.57, turn: 0 };
+type Pose = { s: number; zoom: number; x: number; y: number; turn: number };
 const POSES: Record<SpecId | "outro", Pose> = {
-  capacity: { zoom: 0.72, x: 0, y: 0.1, turn: -0.35 },
-  insulation: { zoom: 0.95, x: 0, y: 0, turn: -0.35 },
-  material: { zoom: 1, x: 0, y: 0, turn: -0.35 },
-  display: LID,
-  water: { zoom: 0.92, x: 0, y: 0.1, turn: -0.35 },
-  sensor: LID, // the count drops with each sip and jumps back on the refill
-  battery: LID,
-  outro: { zoom: 1, x: 0, y: 0, turn: -0.35 },
+  capacity: { s: 0, zoom: 0.72, x: 0, y: 0.1, turn: -0.35 },
+  insulation: { s: 0, zoom: 0.95, x: 0, y: 0, turn: -0.35 },
+  material: { s: 0, zoom: 1, x: 0, y: 0, turn: -0.35 },
+  display: { s: 0, zoom: 2.6, x: 0, y: -2.57, turn: 0 }, // pushes in on the lid screen
+  water: { s: 0, zoom: 0.92, x: 0, y: 0.1, turn: -0.35 },
+  sensor: { s: 0.72, zoom: 1.45, x: 0, y: -0.1, turn: 0 }, // shells open, the sensor strip glows
+  battery: { s: 0.44, zoom: 1.5, x: -0.35, y: -2.5, turn: -0.2 }, // the lid comes apart, the battery lifts out
+  outro: { s: 0, zoom: 1, x: 0, y: 0, turn: -0.35 },
 };
 const FLOOR = -1.35;
 
@@ -185,6 +184,7 @@ function OneBottle({ active }: SceneProps) {
   const heat = useRef<THREE.InstancedMesh>(null);
   const rain = useRef<THREE.InstancedMesh>(null);
   const storm = useRef<THREE.MeshBasicMaterial>(null);
+  const explode = useRef(0);
   const st = useRef({
     t: 0,
     zoom: 1,
@@ -208,6 +208,8 @@ function OneBottle({ active }: SceneProps) {
     const s = st.current;
     const p = POSES[id];
     s.t += dt;
+    // Taking apart and putting back together runs a little slower than the camera, so each part's move is visible.
+    explode.current += (p.s - explode.current) * ease(dt, 2.2);
     const k = ease(dt, 3);
     s.zoom += (p.zoom - s.zoom) * k;
     s.x += (p.x - s.x) * k;
@@ -277,6 +279,7 @@ function OneBottle({ active }: SceneProps) {
           color={cw.hex}
           accent={cw.accent}
           ink={cw.ink}
+          explode={explode}
           level={level}
           finish={id === "material" ? finishLoop : 0}
           screen={screen}

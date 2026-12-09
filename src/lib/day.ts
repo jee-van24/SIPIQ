@@ -12,7 +12,7 @@ export const DAY = [
     time: "09:00",
     audience: "For desk days and back-to-back calls",
     title: "The first meeting",
-    body: "Fill it with coffee and it's still hot when your 11 o'clock runs over. The lid counts every sip, coffee too.",
+    body: "Fill it with coffee and it's still hot when your 11 o'clock runs over. Your water goal keeps counting in the background.",
     prop: "laptop",
     screen: { amount: "480 ml", tempC: 62, pct: 0.35 },
   },
