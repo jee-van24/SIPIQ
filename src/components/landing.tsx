@@ -3,10 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ColorwayPicker } from "./ColorwayPicker";
 import { HeroHeadline } from "./HeroHeadline";
+import { OfferPrice } from "./OfferPrice";
 import { Reveal } from "./Reveal";
 import { HeroScene, SizesScene } from "./three";
 import { brand } from "@/lib/brand";
-import { formatPrice } from "@/lib/products";
 import { getProduct } from "@/lib/catalog";
 import { listReviews } from "@/lib/db";
 import { stores } from "@/content/stores";
@@ -34,7 +34,11 @@ export async function Hero() {
               className="btn px-7 py-4"
             >
               Buy {brand.product}
-              {bottle && `, ${formatPrice(bottle.price)}`}
+              {bottle && (
+                <>
+                  , <OfferPrice price={bottle.price} />
+                </>
+              )}
             </Link>
           </div>
           <div className="pointer-events-auto">
@@ -76,13 +80,15 @@ export async function WhySipiq() {
             {bottle?.sizes?.map((s) => (
               <li key={s.label}>
                 <p className="font-semibold">{s.label}</p>
-                <p className="text-sm text-muted">{formatPrice(s.price)}</p>
+                <p className="text-sm text-muted">
+                  <OfferPrice price={s.price} />
+                </p>
               </li>
             ))}
           </ul>
           <div className="mt-8 text-center">
             <Link href="/shop/sipiq" className="btn px-7 py-4">
-              Choose your size
+              Buy {brand.product}
             </Link>
           </div>
         </div>
@@ -102,7 +108,7 @@ function ReviewStrip({ reviews, stars }: { reviews: Awaited<ReturnType<typeof li
             {stars(r.rating)}
             {r.body && <blockquote className="mt-3 font-display text-lg leading-snug">“{r.body}”</blockquote>}
             <figcaption className="mt-auto pt-5 text-sm text-muted">
-              <span className="font-medium text-fg">{r.name.split(" ")[0]}</span> · Verified buyer ·{" "}
+              <span className="font-medium text-fg">{r.name.split(" ")[0]}</span> · Test order ·{" "}
               {new Date(r.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
             </figcaption>
           </figure>
@@ -120,7 +126,7 @@ function ReviewStrip({ reviews, stars }: { reviews: Awaited<ReturnType<typeof li
   );
 }
 
-// Approved customer reviews (moderated in /admin/reviews). Only delivered orders can be reviewed, so every one is from a real buyer.
+// Approved reviews (moderated in /admin/reviews). Only delivered orders can be reviewed, and SIPIQ is a concept, so every order is a test order.
 export async function Reviews() {
   "use cache";
   cacheLife("hours");
@@ -136,16 +142,16 @@ export async function Reviews() {
   return (
     <section id="reviews" className="scroll-mt-20 py-24">
       <div className={wrap}>
-        <h2 className={h2}>What customers say</h2>
+        <h2 className={h2}>Reviews from test orders</h2>
         {all.length ? (
           <p className="mt-4 flex flex-wrap items-baseline gap-3 text-lg text-muted">
             <span className="font-display text-4xl font-bold text-fg">{all.length}</span>
-            <span>{all.length === 1 ? "customer has" : "customers have"} reviewed {brand.product}, averaging</span>
+            <span>{all.length === 1 ? "review" : "reviews"} from test orders, averaging</span>
             <span className="font-semibold text-fg">{avg.toFixed(1)}</span>
             {stars(Math.round(avg))}
           </p>
         ) : (
-          <p className="mt-4 text-lg text-muted">Be the first to review {brand.product}.</p>
+          <p className="mt-4 text-lg text-muted">No reviews yet.</p>
         )}
       </div>
       {all.length > 0 && <ReviewStrip reviews={all.slice(0, 20)} stars={stars} />}
@@ -252,8 +258,8 @@ export function Cta() {
       <div className="rounded-card bg-accent px-8 py-20 text-center text-accent-fg">
         <h2 className={h2}>Drink more without thinking about it.</h2>
         <p className="mx-auto mt-4 max-w-md opacity-80">Free shipping across India and 30-day free returns on {brand.product}.</p>
-        <Link href="/shop" className="btn mt-10 bg-accent-fg px-7 py-4 text-accent">
-          Shop the bottle
+        <Link href="/shop/sipiq" className="btn mt-10 bg-accent-fg px-7 py-4 text-accent">
+          Buy {brand.product}
         </Link>
       </div>
     </section>

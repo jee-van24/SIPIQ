@@ -15,7 +15,7 @@ const LINES: { from: number; to: number; text: string }[] = [
   { from: 0.29, to: 0.38, text: "A quiet little brain." },
   { from: 0.38, to: 0.5, text: "Two weeks of heartbeat." },
   { from: 0.5, to: 0.64, text: "Heat stays out. Cold stays in." },
-  { from: 0.64, to: 0.8, text: "It feels every sip." },
+  { from: 0.64, to: 0.8, text: "Level drops: a sip. Level rises: a refill." },
   { from: 0.86, to: 1.01, text: "Back in one piece." },
 ];
 const FADE = 0.025; // share of the section's scroll a line takes to fade in or out
